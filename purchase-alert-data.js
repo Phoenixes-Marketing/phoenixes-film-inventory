@@ -1,11 +1,11 @@
 window.PURCHASE_ALERT_SETTINGS = {
-  "generatedAt": "2026-11-30T09:16:37",
+  "generatedAt": "2026-11-30T13:17:39",
   "source": {
     "path": "D:\\封王封膜庫存監控\\data\\採購提醒設定.xlsx",
     "filename": "採購提醒設定.xlsx",
     "engine": "python-calamine",
-    "lastModified": "2026-11-24T10:06:34",
-    "sizeBytes": 18865
+    "lastModified": "2026-11-30T13:17:17",
+    "sizeBytes": 18805
   },
   "settings": {
     "公版ES-透明,130*290(金)": {
@@ -32,7 +32,7 @@ window.PURCHASE_ALERT_SETTINGS = {
         }
       },
       "total": {},
-      "note": "11/10採購10箱，預計11/26送台南"
+      "note": ""
     },
     "公版GPE-透明,130*350": {
       "enabled": true,
@@ -70,7 +70,7 @@ window.PURCHASE_ALERT_SETTINGS = {
         }
       },
       "total": {},
-      "note": "11/10採購10箱，預計11/26送台南"
+      "note": ""
     },
     "公版GPE-透明,180*500": {
       "enabled": true,
@@ -84,7 +84,7 @@ window.PURCHASE_ALERT_SETTINGS = {
         }
       },
       "total": {},
-      "note": "11/10採購10箱，預計11/26送台南"
+      "note": ""
     },
     "公版PP-透明,130*450": {
       "enabled": true,
@@ -212,7 +212,7 @@ window.PURCHASE_ALERT_SETTINGS = {
         }
       },
       "total": {},
-      "note": "10/27採購100卷，11/25台北60卷，其餘11/26台南"
+      "note": ""
     },
     "私版GPE-特殊透明,180*450": {
       "enabled": true,
@@ -236,7 +236,7 @@ window.PURCHASE_ALERT_SETTINGS = {
         "watch": 100,
         "order": 60
       },
-      "note": "10/27採購96卷，11/26台中10箱，其餘11/26台南"
+      "note": ""
     },
     "公版PP-透明,225*500": {
       "enabled": true,

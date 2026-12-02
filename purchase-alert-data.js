@@ -1,10 +1,10 @@
 window.PURCHASE_ALERT_SETTINGS = {
-  "generatedAt": "2026-12-02T09:14:39",
+  "generatedAt": "2026-12-02T11:53:50",
   "source": {
-    "path": "D:\\封王封膜庫存監控\\data\\採購提醒設定.xlsx",
+    "path": "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\referenced-chatgpt-conversation-this-is-an\\work\\formal-run\\data\\採購提醒設定.xlsx",
     "filename": "採購提醒設定.xlsx",
     "engine": "python-calamine",
-    "lastModified": "2026-11-30T13:17:17",
+    "lastModified": "2026-12-02T11:53:01",
     "sizeBytes": 18805
   },
   "settings": {

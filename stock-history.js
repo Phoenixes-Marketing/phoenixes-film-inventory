@@ -15,6 +15,7 @@
   let slots = [];
   let item;
   let help = "";
+  let selectedPoint = "";
   let loading;
 
   function loadHistory() {
@@ -90,7 +91,8 @@
     }
     slots = [...weeks.values()];
     const hasData = slots.some(p => p.qty != null || p.shipment != null);
-    help = "出貨明細未涵蓋整週時，藍柱留白。完整週若無出貨，明細顯示 0 卷。";
+    selectedPoint = "";
+    help = "點綠色圓點查看庫存卷數。出貨明細未涵蓋整週時，藍柱留白。";
     caption.textContent = help;
     find("#history-detail").hidden = !hasData;
     find(".history-plot").hidden = !hasData;
@@ -132,7 +134,8 @@
       const align = n === 0 ? "start" : n === ticks - 1 ? "end" : "middle";
       markup += `<text x="${x(i)}" y="${h - 6}" text-anchor="${align}">${label}</text>`;
     }
-    let line = "", dots = "", hits = "", bars = "";
+    let segments = "", dots = "", hits = "", bars = "";
+    let previous;
     slots.forEach((p, i) => {
       const px = x(i), barWidth = Math.min(20, spacing * 0.67);
       if (p.shipment != null) {
@@ -141,11 +144,16 @@
       }
       if (p.qty == null) return;
       const py = y(p.qty);
-      line += `${line ? "L" : "M"}${px} ${py} `;
+      if (previous) {
+        const color = p.qty > previous.qty ? " is-rising" : "";
+        segments += `<line class="chart-line${color}" x1="${previous.x}" y1="${previous.y}" x2="${px}" y2="${py}"/>`;
+      }
+      previous = { x: px, y: py, qty: p.qty };
       dots += `<circle class="chart-dot" cx="${px}" cy="${py}" r="${slots.length > 40 ? 1.8 : 3.7}"/>`;
-      hits += `<circle class="chart-hit" data-point="${i}" cx="${px}" cy="${py}" r="${slots.length > 40 ? 5 : 10}"><title>${display(p.date)} · ${formatNumber(p.qty)} 卷</title></circle>`;
+      const label = `${display(p.date)} 庫存 ${formatNumber(p.qty)} 卷`;
+      hits += `<circle class="chart-hit" data-point="${i}" role="button" tabindex="0" aria-label="${label}" cx="${px}" cy="${py}" r="${slots.length > 40 ? 5 : 8}"><title>${label}</title></circle>`;
     });
-    chart.innerHTML = markup + bars + `<path class="chart-line" d="${line}"/>` + dots + hits;
+    chart.innerHTML = markup + bars + segments + dots + hits;
   }
 
   async function open(trigger) {
@@ -194,10 +202,17 @@
     const point = slots[Number(hit.dataset.point)];
     const stock = point.qty == null ? "" : "　" + shortDay(point.date) + " 庫存 " + formatNumber(point.qty) + " 卷";
     const shipment = point.shipment == null ? "" : "　出貨 " + formatNumber(point.shipment) + " 卷";
-    caption.textContent = shortDay(point.week) + " 當週" + stock + shipment;
+    const label = shortDay(point.week) + " 當週" + stock + shipment;
+    if (event.type !== "pointerover") selectedPoint = label;
+    caption.textContent = label;
   }
   chart.addEventListener("pointerover", showPoint);
   chart.addEventListener("click", showPoint);
-  chart.addEventListener("pointerleave", () => { caption.textContent = help; });
+  chart.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    showPoint(event);
+  });
+  chart.addEventListener("pointerleave", () => { caption.textContent = selectedPoint || help; });
   new ResizeObserver(draw).observe(chart);
 })();

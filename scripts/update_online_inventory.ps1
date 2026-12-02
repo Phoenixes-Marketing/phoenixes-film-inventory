@@ -289,8 +289,8 @@ function Verify-LiveData {
                     break
                 }
             }
-            $home = Invoke-WebRequest -Uri "$LiveUrl`?check=$cacheBust" -UseBasicParsing -TimeoutSec 15
-            if ($trendVerified -and $home.Content.Contains("stock-history.js") -and $response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
+            $homepageResponse = Invoke-WebRequest -Uri "${LiveUrl}?check=$cacheBust" -UseBasicParsing -TimeoutSec 15
+            if ($trendVerified -and $homepageResponse.Content.Contains("stock-history.js") -and $response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
                 $verified = $true
                 break
             }

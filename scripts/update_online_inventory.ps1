@@ -197,6 +197,8 @@ function Copy-PublicFilesToDeploy {
         @{ From = (Join-Path $PublicRoot "favicon.svg"); To = "favicon.svg" }
     )
 
+    $copyMap += @($TrendFiles | ForEach-Object { @{ From = (Join-Path $PublicAppDir $_); To = $_ } })
+
     foreach ($item in $copyMap) {
         if (-not (Test-Path $item.From)) {
             throw "Missing deploy file: $($item.From)"
@@ -225,7 +227,7 @@ function Commit-And-Push-MainIfNeeded {
         "public/phoenixes-film-inventory/dashboard-data.js",
         "public/phoenixes-film-inventory/purchase-alert-data.js",
         $PurchaseAlertSettingsRelativePath
-    )
+    ) + @($HistoryFiles | ForEach-Object { "public/phoenixes-film-inventory/$_" })
     $changes = @(Get-GitOutput -Arguments (@("status", "--porcelain", "--") + $dataPaths))
     if ($changes.Count -eq 0) {
         Write-Note "No inventory data change on main; skipping main commit."
@@ -248,7 +250,7 @@ function Commit-And-Push-DeployIfNeeded {
         return
     }
 
-    Invoke-Git -Arguments @("add", "index.html", "dashboard-data.js", "material-spec-data.js", "purchase-alert-data.js", "traffic-counter-config.js", "internal-access-config.js", "internal-access.css", "internal-access.js", "robots.txt", "favicon.svg", "favicon.png", ".nojekyll", "README.md") -WorkingDirectory $DeployDir
+    Invoke-Git -Arguments (@("add", "index.html", "dashboard-data.js", "material-spec-data.js", "purchase-alert-data.js", "traffic-counter-config.js", "internal-access-config.js", "internal-access.css", "internal-access.js", "robots.txt", "favicon.svg", "favicon.png", ".nojekyll", "README.md") + $TrendFiles) -WorkingDirectory $DeployDir
     Invoke-Git -Arguments @("commit", "-m", $CommitMessage) -WorkingDirectory $DeployDir
     Invoke-Git -Arguments @("push", "github", "gh-pages") -WorkingDirectory $DeployDir
     Write-Ok "GitHub Pages pushed"
@@ -275,7 +277,18 @@ function Verify-LiveData {
             $response = Invoke-WebRequest -Uri $dataUrl -UseBasicParsing -TimeoutSec 15
             $purchaseResponse = Invoke-WebRequest -Uri $purchaseUrl -UseBasicParsing -TimeoutSec 15
             $purchaseVerified = [string]::IsNullOrWhiteSpace($PurchaseAlertGeneratedAt) -or $purchaseResponse.Content.Contains($PurchaseAlertGeneratedAt)
-            if ($response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
+            $trendVerified = $true
+            foreach ($file in $TrendFiles) {
+                $local = (Get-Content -LiteralPath (Join-Path $PublicAppDir $file) -Raw -Encoding UTF8).Replace("`r`n", "`n").Trim()
+                $remote = Invoke-WebRequest -Uri "$LiveUrl${file}?check=$cacheBust" -UseBasicParsing -TimeoutSec 15
+                $remoteText = [System.Text.Encoding]::UTF8.GetString($remote.RawContentStream.ToArray()).Replace("`r`n", "`n").Trim()
+                if ($remote.StatusCode -ne 200 -or $remoteText -cne $local) {
+                    $trendVerified = $false
+                    break
+                }
+            }
+            $home = Invoke-WebRequest -Uri "$LiveUrl`?check=$cacheBust" -UseBasicParsing -TimeoutSec 15
+            if ($trendVerified -and $home.Content.Contains("stock-history.js") -and $response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
                 $verified = $true
                 break
             }
@@ -290,10 +303,10 @@ function Verify-LiveData {
     }
 
     if ($verified) {
-        Write-Ok "Live website shows the latest dashboard and purchase alert data"
+        Write-Ok "Live website shows the latest inventory, purchase alerts and trend data"
     }
     else {
-        Write-Warning "Push completed, but GitHub Pages may still be refreshing. Please refresh the site in 1-3 minutes."
+        throw "Push completed, but live inventory, purchase alerts or trend files were not verified."
     }
 }
 
@@ -333,7 +346,7 @@ try {
     Write-Ok "Environment check passed"
 
     Write-Step "Reading ERP Excel and building dashboard data"
-    $pythonArgs = $pythonArgsPrefix + @($BuildScript, "--source", $Source, "--output", $DataFile)
+    $pythonArgs = $pythonArgsPrefix + @("-X", "utf8", "-B", $BuildScript, "--source", $Source, "--app", $PublicAppDir)
     Invoke-External -Command $pythonCommand.Source -Arguments $pythonArgs -WorkingDirectory $ProjectRoot
     $dashboardData = Read-DashboardData -Path $DataFile
     Write-Ok "dashboard-data.js generated"

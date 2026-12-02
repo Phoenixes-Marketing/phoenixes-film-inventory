@@ -14,6 +14,9 @@
   <script src="./internal-access-config.js?v=20260724-cost-auth"></script>
   <link rel="stylesheet" href="./internal-access.css?v=20260724-cost-auth">
   <script src="./internal-access.js?v=20260724-cost-auth" defer></script>
+  <link rel="stylesheet" href="./stock-history.css?v=8">
+  <script src="./shipment-summary.js?v=10" defer></script>
+  <script src="./stock-history.js?v=10" defer></script>
   <style>
     :root {
       color-scheme: light;
@@ -1207,6 +1210,34 @@
     <section class="content" id="content" aria-label="產品分類庫存"></section>
     <div class="empty" id="empty-state">沒有符合條件的品項</div>
   </main>
+  <dialog id="stock-history" aria-labelledby="history-name">
+    <div class="history-head">
+      <div><p class="history-kicker">庫存趨勢</p><h2 id="history-name"></h2><small id="history-code"></small></div>
+      <button type="button" class="history-close" aria-label="關閉趨勢" autofocus>×</button>
+    </div>
+    <p id="history-status" role="status"></p>
+    <section id="history-body" hidden>
+      <div id="history-metrics" aria-live="polite"></div>
+      <p id="history-source"></p>
+      <p id="order-note"></p>
+      <div class="history-range"><strong>五倉庫存與出貨</strong><select id="history-period" aria-label="趨勢期間"><option value="3">近三個月</option><option value="6">近半年</option><option value="12">近一年</option></select></div>
+      <div class="history-plot">
+        <div class="history-legend"><span>當週最後庫存</span><span>藍柱：當週出貨卷數</span></div>
+        <svg id="history-chart" role="img" aria-label="每週五倉總庫存與實際出貨（卷）"></svg>
+      </div>
+      <p class="history-caption" id="history-caption"></p>
+      <details id="advice-basis"><summary>試算要補幾卷</summary>
+        <div class="cycle-controls">
+          <label>希望備 <input id="cycle-days" type="number" min="1" max="365" step="1" inputmode="numeric" placeholder="天數"> 天</label>
+          <output id="cycle-result" for="cycle-days" aria-live="polite"></output>
+        </div>
+        <p id="cycle-rules"></p>
+      </details>
+      <details id="history-detail"><summary>查看數量明細</summary>
+        <div class="history-table-scroll"><table><thead><tr><th scope="col">週起日</th><th scope="col">庫存（卷）</th><th scope="col">出貨（卷）</th></tr></thead><tbody></tbody></table></div>
+      </details>
+    </section>
+  </dialog>
 
   <script>
     let data = window.INVENTORY_DASHBOARD_DATA || {
@@ -1811,6 +1842,7 @@
             <div class="product-sub">
               <span class="product-code">${escapeHtml(item.code)}</span>
               ${materialSpecHtml}
+              <button type="button" class="history-trigger" data-history-code="${escapeHtml(item.code)}" aria-haspopup="dialog" aria-label="${escapeHtml(item.name)}的庫存趨勢">庫存趨勢 <span aria-hidden="true">↗</span></button>
             </div>
             ${businessMetricsHtml}
             ${purchaseAlertHtml}

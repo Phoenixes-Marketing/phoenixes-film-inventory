@@ -1,5 +1,5 @@
 window.PURCHASE_ALERT_SETTINGS = {
-  "generatedAt": "2026-12-02T11:53:50",
+  "generatedAt": "2026-12-02T11:56:15",
   "source": {
     "path": "C:\\Users\\User\\Documents\\Codex\\2026-12-02\\referenced-chatgpt-conversation-this-is-an\\work\\formal-run\\data\\採購提醒設定.xlsx",
     "filename": "採購提醒設定.xlsx",

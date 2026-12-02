@@ -14,9 +14,9 @@
   <script src="./internal-access-config.js?v=20260724-cost-auth"></script>
   <link rel="stylesheet" href="./internal-access.css?v=20260724-cost-auth">
   <script src="./internal-access.js?v=20260724-cost-auth" defer></script>
-  <link rel="stylesheet" href="./stock-history.css?v=8">
+  <link rel="stylesheet" href="./stock-history.css?v=11">
   <script src="./shipment-summary.js?v=10" defer></script>
-  <script src="./stock-history.js?v=10" defer></script>
+  <script src="./stock-history.js?v=11" defer></script>
   <style>
     :root {
       color-scheme: light;
@@ -1222,10 +1222,10 @@
       <p id="order-note"></p>
       <div class="history-range"><strong>五倉庫存與出貨</strong><select id="history-period" aria-label="趨勢期間"><option value="3">近三個月</option><option value="6">近半年</option><option value="12">近一年</option></select></div>
       <div class="history-plot">
-        <div class="history-legend"><span>當週最後庫存</span><span>藍柱：當週出貨卷數</span></div>
-        <svg id="history-chart" role="img" aria-label="每週五倉總庫存與實際出貨（卷）"></svg>
+        <div class="history-legend"><span class="legend-rise">庫存增加</span><span>庫存下降或持平</span><span class="legend-shipment">當週出貨</span></div>
+        <svg id="history-chart" role="group" aria-label="每週五倉總庫存與實際出貨（卷）"></svg>
       </div>
-      <p class="history-caption" id="history-caption"></p>
+      <p class="history-caption" id="history-caption" aria-live="polite"></p>
       <details id="advice-basis"><summary>試算要補幾卷</summary>
         <div class="cycle-controls">
           <label>希望備 <input id="cycle-days" type="number" min="1" max="365" step="1" inputmode="numeric" placeholder="天數"> 天</label>

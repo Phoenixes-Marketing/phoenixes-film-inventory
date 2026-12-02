@@ -1,14 +1,14 @@
 window.INVENTORY_DASHBOARD_DATA = {
-  "generatedAt": "2026-12-01T09:14:08",
+  "generatedAt": "2026-12-02T09:14:36",
   "source": {
-    "path": "Z:\\TO承憲\\ERP\\IACF\\分庫狀況表- 依分庫~37.xlsx",
-    "filename": "分庫狀況表- 依分庫~37.xlsx",
-    "lastModified": "2026-12-01T09:13:59",
+    "path": "Z:\\TO承憲\\ERP\\IACF\\分庫狀況表- 依分庫~38.xlsx",
+    "filename": "分庫狀況表- 依分庫~38.xlsx",
+    "lastModified": "2026-12-02T09:14:28",
     "sizeBytes": 19312,
     "dimension": "A1:R265",
     "layout": "依分庫",
     "reportDates": [
-      "2026/12/01"
+      "2026/12/02"
     ],
     "pages": [
       "1 / 5",
@@ -149,11 +149,11 @@ window.INVENTORY_DASHBOARD_DATA = {
       "warehouses": {
         "台北倉": 38,
         "台中倉": 383,
-        "台南倉": 11,
+        "台南倉": 0,
         "高雄倉": 7,
         "欣凱倉": 0
       },
-      "visibleTotal": 439,
+      "visibleTotal": 428,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -207,13 +207,13 @@ window.INVENTORY_DASHBOARD_DATA = {
         "item": 0
       },
       "warehouses": {
-        "台北倉": 149,
+        "台北倉": 146,
         "台中倉": 38,
         "台南倉": 0,
         "高雄倉": 0,
         "欣凱倉": 0
       },
-      "visibleTotal": 187,
+      "visibleTotal": 184,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -237,13 +237,13 @@ window.INVENTORY_DASHBOARD_DATA = {
         "item": 1
       },
       "warehouses": {
-        "台北倉": 620,
+        "台北倉": 560,
         "台中倉": 0,
-        "台南倉": 67,
+        "台南倉": 61,
         "高雄倉": 70,
         "欣凱倉": 0
       },
-      "visibleTotal": 757,
+      "visibleTotal": 691,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -299,11 +299,11 @@ window.INVENTORY_DASHBOARD_DATA = {
       "warehouses": {
         "台北倉": 13,
         "台中倉": 2,
-        "台南倉": 79,
+        "台南倉": 75,
         "高雄倉": 6,
         "欣凱倉": 0
       },
-      "visibleTotal": 100,
+      "visibleTotal": 96,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -507,13 +507,13 @@ window.INVENTORY_DASHBOARD_DATA = {
         "item": 0
       },
       "warehouses": {
-        "台北倉": 35,
-        "台中倉": 102,
+        "台北倉": 29,
+        "台中倉": 96,
         "台南倉": 65,
         "高雄倉": 50,
         "欣凱倉": 0
       },
-      "visibleTotal": 252,
+      "visibleTotal": 240,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -628,12 +628,12 @@ window.INVENTORY_DASHBOARD_DATA = {
       },
       "warehouses": {
         "台北倉": 8,
-        "台中倉": 58.7,
+        "台中倉": 46.7,
         "台南倉": 70.5,
         "高雄倉": 0,
         "欣凱倉": 0
       },
-      "visibleTotal": 137.2,
+      "visibleTotal": 125.2,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -657,13 +657,13 @@ window.INVENTORY_DASHBOARD_DATA = {
         "item": 1
       },
       "warehouses": {
-        "台北倉": 23,
+        "台北倉": 22,
         "台中倉": 9,
         "台南倉": 20,
         "高雄倉": 25,
         "欣凱倉": 172
       },
-      "visibleTotal": 249,
+      "visibleTotal": 248,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -687,13 +687,13 @@ window.INVENTORY_DASHBOARD_DATA = {
         "item": 0
       },
       "warehouses": {
-        "台北倉": 22.7,
+        "台北倉": 18.7,
         "台中倉": 40.6,
         "台南倉": 2.63,
         "高雄倉": 0,
         "欣凱倉": 0
       },
-      "visibleTotal": 65.93,
+      "visibleTotal": 61.93,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -808,12 +808,12 @@ window.INVENTORY_DASHBOARD_DATA = {
       },
       "warehouses": {
         "台北倉": 39.3,
-        "台中倉": 15.3,
+        "台中倉": 9.9,
         "台南倉": 24.4,
         "高雄倉": 35.4,
         "欣凱倉": 78
       },
-      "visibleTotal": 192.4,
+      "visibleTotal": 187,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -1019,11 +1019,11 @@ window.INVENTORY_DASHBOARD_DATA = {
       "warehouses": {
         "台北倉": 30,
         "台中倉": 0,
-        "台南倉": 26,
+        "台南倉": 24,
         "高雄倉": 7,
         "欣凱倉": 0
       },
-      "visibleTotal": 63,
+      "visibleTotal": 61,
       "subtotal": null,
       "otherWarehouses": {},
       "otherTotal": 0
@@ -1141,13 +1141,13 @@ window.INVENTORY_DASHBOARD_DATA = {
     },
     "unmatchedItems": [],
     "warehouseTotals": {
-      "台北倉": 1280.65,
-      "台中倉": 885.25,
-      "台南倉": 1665.63,
+      "台北倉": 1206.65,
+      "台中倉": 861.85,
+      "台南倉": 1642.63,
       "高雄倉": 362.8,
       "欣凱倉": 272
     },
-    "visibleGrandTotal": 4466.33,
+    "visibleGrandTotal": 4345.93,
     "hiddenWarehouseTotals": {},
     "hiddenStockItemCount": 0,
     "warehouseRowsFound": {

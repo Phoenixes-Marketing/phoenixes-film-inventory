@@ -1,11 +1,11 @@
 window.PURCHASE_ALERT_SETTINGS = {
-  "generatedAt": "2026-12-03T14:24:51",
+  "generatedAt": "2026-12-03T15:08:32",
   "source": {
     "path": "D:\\封王封膜庫存監控\\data\\採購提醒設定.xlsx",
     "filename": "採購提醒設定.xlsx",
     "engine": "python-calamine",
-    "lastModified": "2026-11-30T13:17:17",
-    "sizeBytes": 18805
+    "lastModified": "2026-12-03T15:04:44",
+    "sizeBytes": 18875
   },
   "settings": {
     "公版ES-透明,130*290(金)": {
@@ -96,7 +96,7 @@ window.PURCHASE_ALERT_SETTINGS = {
         "watch": 120,
         "order": 80
       },
-      "note": ""
+      "note": "12/1已採購60箱送台南"
     },
     "公版PP-透明,160*500": {
       "enabled": true,

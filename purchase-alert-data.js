@@ -1,11 +1,11 @@
 window.PURCHASE_ALERT_SETTINGS = {
-  "generatedAt": "2026-12-16T09:20:49",
+  "generatedAt": "2026-12-16T16:24:07",
   "source": {
     "path": "D:\\封王封膜庫存監控\\data\\採購提醒設定.xlsx",
     "filename": "採購提醒設定.xlsx",
     "engine": "python-calamine",
-    "lastModified": "2026-12-14T13:41:27",
-    "sizeBytes": 18985
+    "lastModified": "2026-12-16T10:37:15",
+    "sizeBytes": 19031
   },
   "settings": {
     "公版ES-透明,130*290(金)": {
@@ -293,7 +293,12 @@ window.PURCHASE_ALERT_SETTINGS = {
       "category": "金山/欣凱/佑泰專板",
       "series": "醬包膜系列",
       "widthMm": 130.0,
-      "thresholds": {},
+      "thresholds": {
+        "欣凱倉": {
+          "watch": 150,
+          "order": 100
+        }
+      },
       "total": {},
       "note": ""
     },
@@ -393,7 +398,7 @@ window.PURCHASE_ALERT_SETTINGS = {
   },
   "summary": {
     "itemCount": 33,
-    "configuredCount": 18,
-    "enabledConfiguredCount": 18
+    "configuredCount": 19,
+    "enabledConfiguredCount": 19
   }
 };

@@ -6,10 +6,13 @@ from tempfile import TemporaryDirectory
 
 from build_average_cost import build_average_cost, latest_movement_workbook
 from build_purchase_alerts import DEFAULT_SOURCE, build_settings
+from erp_source import erp_source
 from refresh_inventory_history import HISTORY, SHIPMENTS, STOCK, read, record, refresh
 
 
 def verify(source):
+    if not source.is_dir():
+        raise SystemExit("找不到 ERP 匯出資料夾，請重新選擇。")
     app = Path(__file__).resolve().parents[1] / "public" / "phoenixes-film-inventory"
     with TemporaryDirectory(prefix="inventory-restore-") as folder:
         scratch = Path(folder)
@@ -34,5 +37,5 @@ def verify(source):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", type=Path, required=True)
-    verify(parser.parse_args().source)
+    parser.add_argument("--source", type=Path)
+    verify(parser.parse_args().source or erp_source())

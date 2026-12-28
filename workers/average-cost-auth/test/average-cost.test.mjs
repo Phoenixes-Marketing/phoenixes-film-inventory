@@ -118,6 +118,7 @@ test("invalid input, stale source, incompatible service or failed KV read block 
     assert.throws(() => syncCosts(kv, service, text));
   }
   assert.throws(() => syncCosts(kv, { ...service, costSchemas: [1] }, next));
+  assert.throws(() => syncCosts(kv, { ...service, previousVersion: false }, next));
   kv.read = () => { throw new Error("offline"); };
   assert.throws(() => syncCosts(kv, service, next));
   assert.deepEqual(kv.writes, []);

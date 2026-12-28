@@ -1,12 +1,12 @@
 # 換機與復原指南
 
-適用於 Windows。只要 GitHub、原 Cloudflare 帳戶和 ERP 共用資料夾仍可使用，即可在新電腦接手。安裝與驗收不會發布網站、改動成本或上傳報表。
+適用於 Windows。新電腦可直接讀取本機的 ERP Excel，不需要共用資料夾或指定磁碟代號。更新網站時需連上網路並有 GitHub、Cloudflare 權限。安裝與驗收不會發布網站、改動成本或上傳報表。
 
 ## 1. 準備帳號和環境
 
 - 安裝 Git for Windows、Python 3.11（含 pip）、Node.js 22.18 以上的 22 版或 24 LTS（含 npm）以及 Windows PowerShell 5.1。已測試的組合為 Python 3.11、Node.js 22.22.3。
 - 在新電腦設定 Git 提交者姓名與電子郵件。從 Git Credential Manager 登入有權推送此專案兩個分支的帳號，或為新電腦建立並授權自己的 SSH 金鑰。不要把憑證寫進網址。
-- 連到公司 ERP 匯出目錄，預設為 `Z:\TO承憲\ERP\IACF`。確認能讀到分庫狀況表與庫存異動明細表。日常可只更新一張表。
+- 準備一個存放 ERP 報表的資料夾，例如 `D:\ERP匯出`。建議放在專案外。分庫狀況表和庫存異動明細表可直接匯出到該處，日常可只更新其中一張。無須複製舊電腦的全部 Excel。
 - 準備具備原 Cloudflare 帳戶 Workers KV 讀寫權限的身分。部署 Worker 時才需要編輯 Worker 的權限。網頁共用密碼無法取代管理員登入。
 
 ## 2. 從 GitHub 還原
@@ -23,7 +23,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_new_comp
 
 使用 SSH 時把 clone 網址換成 `git@github.com:Phoenixes-Marketing/phoenixes-film-inventory.git`。登入 Cloudflare 時請在瀏覽器中確認帳戶。若已完成登入，可直接執行最後一行。
 
-若資料夾或磁碟代號不同，在設定指令最後加上 `-Source "X:\ERP\IACF"`。設定會保存於此複本的 Git 本機設定，桌面捷徑會沿用。移動專案後請重跑設定以更新捷徑。
+### 選擇 ERP 匯出資料夾
+
+雙擊專案中的 `設定ERP資料夾.cmd`，選擇你要匯出 Excel 的資料夾。也可以直接把資料夾拖曳到這個檔案。按取消會保留原設定，設定時不會上傳。若未另行指定，新機設定程式會在使用者家目錄建立 `%USERPROFILE%\封膜庫存ERP`。在檔案總管的路徑列貼上這個位置即可開啟。
+
+也可以在安裝指令最後加上 `-Source "D:\ERP匯出"` 指向已存在的目錄。資料夾選擇僅存於該專案的本機 Git 設定，桌面捷徑、庫存與出貨、成本更新和預覽都沿用這個位置。若資料夾已搬走，重新指定即可。只換資料夾不必重裝工具。變更專案本身的位置時，請重新建立捷徑。
+
+執行 `python -X utf8 -B scripts\erp_source.py` 可查看目前路徑。單次執行 `update-online-inventory.cmd -Source "D:\其他報表"` 僅覆蓋該次來源，不改動保存的設定。可自選共用目錄，但系統不會額外掃描其他磁碟。
 
 ## 3. 確認可接手
 
@@ -35,10 +41,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_new_comp
 4. 建立「更新封膜庫存」捷徑，確認線上成本服務支援的格式，讀取受保護的現版與上一版並只顯示檢查結果。
 5. 若有跳過檢查、缺少報表、尚未部署備援、登入失敗或版本不一致的提示，請先處理相應項目。讀取和 Git 推送預演無法證實真正的寫入權限。首次獲授權更新後，依 [上線流程](online-update.md) 檢查兩個分支、網站、成本日期與切換結果。
 
-已安裝依賴後，可單獨執行以下檢查。請代入實際來源路徑。
+安裝完成後，可單獨執行以下檢查。工具會沿用這台電腦選定的資料夾。
 
 ```powershell
-python -X utf8 -B scripts\verify_inventory_restore.py --source "Z:\TO承憲\ERP\IACF"
+python -X utf8 -B scripts\verify_inventory_restore.py
 node --experimental-strip-types workers\average-cost-auth\sync-cost.mjs --check
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\update_average_cost.ps1 -DryRun
 ```

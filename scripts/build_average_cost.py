@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 
-DEFAULT_SOURCE = Path(r"Z:\TO承憲\ERP\IACF")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DASHBOARD = (
     PROJECT_ROOT / "public" / "phoenixes-film-inventory" / "dashboard-data.js"
@@ -201,15 +200,16 @@ def build_average_cost(
 
 
 def main() -> None:
+    from erp_source import erp_source
     parser = argparse.ArgumentParser(
         description="Build protected average-cost JSON from the ERP movement report."
     )
-    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
+    parser.add_argument("--source", type=Path)
     parser.add_argument("--dashboard", type=Path, default=DEFAULT_DASHBOARD)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
-    selected = latest_movement_workbook(args.source)
+    selected = latest_movement_workbook(args.source or erp_source())
     if selected is None:
         print("No valid movement workbook found; protected cost data is preserved.")
         raise SystemExit(3)

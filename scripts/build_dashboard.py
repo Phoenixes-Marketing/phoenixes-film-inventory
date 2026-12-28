@@ -11,7 +11,6 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 
-DEFAULT_SOURCE = Path(r"Z:\TO承憲\ERP\IACF")
 APP_SLUG = "phoenixes-film-inventory"
 DEFAULT_OUTPUT = (
     Path(__file__).resolve().parents[1]
@@ -591,14 +590,15 @@ def write_dashboard_data(data: dict[str, Any], output: Path) -> None:
 
 
 def main() -> None:
+    from erp_source import erp_source
     parser = argparse.ArgumentParser(
         description="Build the film inventory dashboard data file."
     )
-    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
+    parser.add_argument("--source", type=Path)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
 
-    workbook = latest_xlsx(args.source)
+    workbook = latest_xlsx(args.source or erp_source())
     data = parse_inventory(workbook)
     write_dashboard_data(data, args.output)
 

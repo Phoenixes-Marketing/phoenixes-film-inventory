@@ -22,19 +22,16 @@ function validated(raw, label) {
   return result.data;
 }
 
-function runWrangler(...args) {
+function wrangler(...args) {
   // Don't pass cost contents as command-line arguments or echo Wrangler output to logs.
   return execFileSync(process.execPath, [
-    "node_modules/wrangler/bin/wrangler.js", ...args, "--config", "wrangler.jsonc",
+    "node_modules/wrangler/bin/wrangler.js", "kv", "key", ...args,
+    "--remote", "--binding", "COST_DATA", "--config", "wrangler.jsonc",
   ], {
     cwd: import.meta.dirname, encoding: "utf8", timeout: 60000, windowsHide: true,
     env: { ...process.env, CI: "true", WRANGLER_SEND_METRICS: "false" },
     stdio: ["ignore", "pipe", "pipe"],
   });
-}
-
-function wrangler(...args) {
-  return runWrangler("kv", "key", ...args, "--remote", "--binding", "COST_DATA");
 }
 
 const remote = {
@@ -59,22 +56,11 @@ async function serviceInfo() {
     redirect: "error", signal: AbortSignal.timeout(15000),
   });
   requireThat(response.ok, "成本服務連線失敗。");
-  const info = await response.json();
-  // Migration only: the verified V1/V2 release predates the capabilities response.
-  // Never infer support from an arbitrary old or unrecognized deployment.
-  if (info.configured && !info.costSchemas) {
-    const { versions } = JSON.parse(runWrangler("deployments", "status", "--json"));
-    if (versions?.length === 1 && versions[0].percentage === 100 &&
-        versions[0].version_id === "92251c89-c54c-4c10-86cc-c33647bbc4c8") {
-      console.warn("現有服務已確認支援 V1/V2。上一版查詢功能仍待部署。");
-      return { ...info, costSchemas: [1, 2], legacy: true };
-    }
-  }
-  return info;
+  return response.json();
 }
 
 export function syncCosts(store, service, raw, { dryRun = false, seed = false } = {}) {
-  requireThat(service.configured && (service.previousVersion || service.legacy) &&
+  requireThat(service.configured && service.previousVersion &&
     Array.isArray(service.costSchemas) && supportedSchemas.every(v => service.costSchemas.includes(v)),
     "線上成本服務版本或設定不相容，停止寫入。");
   const currentRaw = store.read(currentKey);
@@ -82,7 +68,6 @@ export function syncCosts(store, service, raw, { dryRun = false, seed = false } 
   const currentDate = current.source.reportDate;
   const hasBackup = store.hasPrevious();
   if (raw === undefined) {
-    if (!hasBackup && service.legacy) return `現版 ${currentDate} 可讀取，尚未建立上一版。`;
     requireThat(hasBackup, "缺少上一版平均成本。");
     const previous = validated(store.read(backupKey), "上一版");
     return `現版 ${currentDate}，上一版 ${previous.source.reportDate}，兩版皆可讀取。`;
@@ -107,7 +92,6 @@ export function syncCosts(store, service, raw, { dryRun = false, seed = false } 
   }
   if (sameVersion) {
     requireThat(sameItems && nextDate === currentDate, "相同檔案及格式產生不同成本，請核對解析程式。");
-    if (!hasBackup && service.legacy) return `現版 ${currentDate} 沒有變更，尚未建立上一版。`;
     validated(backup, "上一版");
     return `平均成本 ${currentDate} 沒有變更，保留兩版。`;
   }

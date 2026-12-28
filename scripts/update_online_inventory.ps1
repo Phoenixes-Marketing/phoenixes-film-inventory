@@ -16,11 +16,6 @@ catch {
     # Older PowerShell hosts can ignore console encoding setup.
 }
 
-if ([string]::IsNullOrWhiteSpace($Source)) {
-    $Source = & git -C (Join-Path $PSScriptRoot "..") config --local --get phoenixes.erpSource
-    if (-not $Source) { $Source = "Z:\TO$([char]0x627F)$([char]0x61B2)\ERP\IACF" }
-}
-
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $PublicRoot = Join-Path $ProjectRoot "public"
 $PublicAppDir = Join-Path $PublicRoot "phoenixes-film-inventory"
@@ -332,8 +327,13 @@ try {
         $pythonArgsPrefix = @("-3")
     }
     Require-Command -Name "powershell" | Out-Null
-    if (-not (Test-Path $Source)) {
-        throw "ERP Excel folder not found: $Source"
+    if ([string]::IsNullOrWhiteSpace($Source)) {
+        $Source = & $pythonCommand.Source @pythonArgsPrefix -X utf8 -B "$PSScriptRoot\erp_source.py"
+        if ($LASTEXITCODE) { throw "Could not determine the ERP source folder." }
+    }
+    Write-Note "ERP Excel source: $Source"
+    if (-not (Test-Path -LiteralPath $Source)) {
+        throw "ERP Excel folder not found: $Source. Select a folder or use -Source."
     }
     if (-not (Test-Path $BuildScript)) {
         throw "Build script not found: $BuildScript"

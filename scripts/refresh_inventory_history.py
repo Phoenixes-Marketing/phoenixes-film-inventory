@@ -128,11 +128,12 @@ def refresh(source, app):
 
 
 if __name__ == "__main__":
+    from erp_source import erp_source
     args = argparse.ArgumentParser()
     args.add_argument("--app", type=Path, required=True)
-    args.add_argument("--source", type=Path, default=Path(r"Z:\TO承憲\ERP\IACF"))
+    args.add_argument("--source", type=Path)
     options = args.parse_args()
-    source = options.source
+    source = options.source or erp_source()
     app = options.app
     if not source.exists():
         raise SystemExit("找不到報表來源。沿用上次保存的資料。")

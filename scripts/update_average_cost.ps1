@@ -16,11 +16,7 @@ catch {
     # Older PowerShell hosts can ignore console encoding setup.
 }
 
-if ([string]::IsNullOrWhiteSpace($Source)) {
-    $Source = & git -C (Join-Path $PSScriptRoot "..") config --local --get phoenixes.erpSource
-    if (-not $Source) { $Source = "Z:\TO$([char]0x627F)$([char]0x61B2)\ERP\IACF" }
-}
-if ($SeedPrevious -and -not (Test-Path -LiteralPath $Source -PathType Leaf)) {
+if ($SeedPrevious -and (-not $Source -or -not (Test-Path -LiteralPath $Source -PathType Leaf))) {
     throw "建立上一版時，請指定經核對的單一舊報表。"
 }
 
@@ -41,6 +37,11 @@ try {
         $pythonCommand = Get-Command "py"
         $pythonArgs = @("-3")
     }
+    if ([string]::IsNullOrWhiteSpace($Source)) {
+        $Source = & $pythonCommand.Source @pythonArgs -X utf8 -B "$PSScriptRoot\erp_source.py"
+        if ($LASTEXITCODE) { throw "無法讀取 ERP 資料夾設定。" }
+    }
+    if (-not (Test-Path -LiteralPath $Source)) { throw "找不到 ERP 來源 $Source，請重新選擇資料夾。" }
     $pythonArgs += @("-X", "utf8", "-B", $BuildScript, "--source", $Source, "--dashboard", $DashboardData, "--output", $TempOutput)
     & $pythonCommand.Source @pythonArgs
     if ($LASTEXITCODE -eq 3 -and -not $SeedPrevious) {

@@ -81,13 +81,8 @@ function Get-GitOutput {
     return $output
 }
 
-$DefaultSource = "Z:\TO$([char]0x627F)$([char]0x61B2)\ERP\IACF"
-if ([string]::IsNullOrWhiteSpace($Source)) {
-    $Source = & git -C (Join-Path $PSScriptRoot "..") config --local --get phoenixes.erpSource
-    if (-not $Source) { $Source = $DefaultSource }
-}
-
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$sourceTool = Join-Path $PSScriptRoot "erp_source.py"
 $RepoUrlSsh = "git@github.com:Phoenixes-Marketing/phoenixes-film-inventory.git"
 $RequirementsFile = Join-Path $ProjectRoot "requirements.txt"
 $Updater = Join-Path $ProjectRoot "update-online-inventory.cmd"
@@ -155,7 +150,7 @@ if (-not $SkipRemoteCheck) {
 }
 
 Write-Step "Checking project files"
-foreach ($path in @($RequirementsFile, $Updater, $UpdateScript, $ShortcutScript, $PurchaseAlertSettingsFile, $AverageCostWorkerPackage,
+foreach ($path in @($RequirementsFile, $Updater, $UpdateScript, $ShortcutScript, $PurchaseAlertSettingsFile, $AverageCostWorkerPackage, $sourceTool,
         "$AverageCostWorkerDir\package-lock.json", "$AverageCostWorkerDir\sync-cost.mjs", "$AverageCostWorkerDir\wrangler.jsonc",
         "$PSScriptRoot\update_average_cost.ps1", "$PSScriptRoot\refresh_inventory_history.py", "$PSScriptRoot\verify_inventory_restore.py")) {
     if (-not (Test-Path $path)) {
@@ -203,7 +198,11 @@ else {
 
 if (-not $NoSourceCheck) {
     Write-Step "Checking ERP Excel source folder"
-    if (-not (Test-Path $Source)) {
+    if ([string]::IsNullOrWhiteSpace($Source)) {
+        $Source = & $pythonCommand.Source @pythonArgsPrefix -X utf8 -B $sourceTool --initialize
+        if ($LASTEXITCODE) { throw "Could not determine the ERP source folder." }
+    }
+    if (-not (Test-Path -LiteralPath $Source -PathType Container)) {
         throw "ERP source folder not found: $Source"
     }
 
@@ -218,7 +217,8 @@ if (-not $NoSourceCheck) {
         $restoreArgs = $pythonArgsPrefix + @("-X","utf8","-B","$PSScriptRoot\verify_inventory_restore.py","--source",$Source)
         Invoke-Checked -Command $pythonCommand.Source -Arguments $restoreArgs
     }
-    Invoke-Checked -Command "git" -Arguments @("config","--local","phoenixes.erpSource",(Resolve-Path -LiteralPath $Source).Path)
+    $Source = & $pythonCommand.Source @pythonArgsPrefix -X utf8 -B $sourceTool --save $Source
+    if ($LASTEXITCODE) { throw "Could not save the ERP source folder." }
 }
 else {
     Write-Note "ERP source folder check skipped"
@@ -247,7 +247,7 @@ if ($SkipRemoteCheck -or $SkipCloudflareSetup -or $NoSourceCheck -or $excelFiles
 } else {
     Write-Ok "Restore checks passed. No data was published. Actual write permissions require an authorized upload."
 }
-Write-Note "Export the ERP Excel report to: $Source"
+if (-not $NoSourceCheck) { Write-Note "Export the ERP Excel report to: $Source" }
 Write-Note "Then run: $Updater"
 Write-Note "If Git push fails, sign in or configure GitHub SSH/HTTPS credentials for this repo."
 Write-Note "If average cost stays unchanged, confirm this computer is signed in to Cloudflare."

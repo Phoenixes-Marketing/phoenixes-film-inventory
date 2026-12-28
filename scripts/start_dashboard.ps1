@@ -7,7 +7,8 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $PublicRoot = Join-Path $ProjectRoot "public"
 
-python "$ProjectRoot\scripts\build_dashboard.py"
+python -X utf8 -B "$ProjectRoot\scripts\build_dashboard.py"
+if ($LASTEXITCODE) { throw "Cannot read the selected ERP report folder." }
 $Path = "phoenixes-film-inventory/"
 $Url = if ($Port -eq 80) { "http://localhost/$Path" } else { "http://localhost:$Port/$Path" }
 Write-Host "Local URL: $Url"

@@ -1,8 +1,8 @@
 # 封王封膜庫存監控
 
-這是一個靜態網頁面板，資料來源是 ERP 手動匯出的 Excel：
+從 ERP 將 Excel 匯出到指定資料夾，雙擊「更新封膜庫存」即可上傳。每台電腦都能單獨設定來源，不需要連到共用磁碟。
 
-`Z:\TO承憲\ERP\IACF`
+雙擊 `設定ERP資料夾.cmd` 選取資料夾，或將資料夾拖到該檔案。選擇資料夾時不會上傳。新電腦未另行指定時，設定程式會建立本機 `%USERPROFILE%\封膜庫存ERP`。
 
 正式網站使用 GitHub Pages 上線：
 
@@ -13,7 +13,7 @@
 請從 [新電腦設定與驗收](docs/new-computer-setup.md) 開始。完整複製 `main` 後執行設定程式，日常更新仍使用 `update-online-inventory.cmd`。
 
 - `main` 保存程式、採購設定、公開資料、兩個 Worker 原始碼、測試與安裝說明。`gh-pages` 只放公開靜態頁面。
-- 成本現版和備援版由 Cloudflare KV 保管，ERP 原表留在公司共用資料夾。GitHub 不保存成本明細、登入密碼、權杖或私鑰。
+- 成本現版和備援版由 Cloudflare KV 保管，ERP 原表留在指定資料夾。GitHub 不保存成本明細、ERP 原表、登入密碼、權杖或私鑰。
 - 換電腦使用同一個 GitHub 專案與 Cloudflare 帳戶。重新登入即可沿用既有服務，無須另建 KV 或重新設定網站密碼。
 - [成本版本與復原](docs/average-cost-access.md) 說明如何查看上一版、驗證上傳及處理異常。
 

@@ -2,9 +2,9 @@
 
 ## 使用方式
 
-1. 先從 ERP 匯出要更新的 Excel，放到 `Z:\TO承憲\ERP\IACF`。
-2. 到 `D:\封王封膜庫存監控`。
-3. 雙擊 `update-online-inventory.cmd`。
+1. 初次設定或換資料夾時，雙擊專案中的 `設定ERP資料夾.cmd`，選擇本機或共用資料夾。若未指定，安裝程式預設建立 `%USERPROFILE%\封膜庫存ERP`。
+2. 從 ERP 匯出要更新的 Excel 到該資料夾。系統只讀取這一層的 `.xlsx`，略過 Excel 暫存檔。
+3. 雙擊 `update-online-inventory.cmd` 或「更新封膜庫存」捷徑。視窗會列出當次來源路徑。
 4. 等視窗顯示「線上網站已顯示最新資料」。
 
 也可以使用已建立的 Windows 捷徑：

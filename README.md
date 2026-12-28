@@ -8,10 +8,19 @@
 
 `https://phoenixes-marketing.github.io/phoenixes-film-inventory/`
 
-目前流程：
+## 換機與復原
+
+請從 [新電腦設定與驗收](docs/new-computer-setup.md) 開始。完整複製 `main` 後執行設定程式，日常更新仍使用 `update-online-inventory.cmd`。
+
+- `main` 保存程式、採購設定、公開資料、兩個 Worker 原始碼、測試與安裝說明。`gh-pages` 只放公開靜態頁面。
+- 成本現版和備援版由 Cloudflare KV 保管，ERP 原表留在公司共用資料夾。GitHub 不保存成本明細、登入密碼、權杖或私鑰。
+- 換電腦使用同一個 GitHub 專案與 Cloudflare 帳戶。重新登入即可沿用既有服務，無須另建 KV 或重新設定網站密碼。
+- [成本版本與復原](docs/average-cost-access.md) 說明如何查看上一版、驗證上傳及處理異常。
+
+## 本機預覽
 
 1. 將 ERP 分庫狀況表與庫存異動明細表匯出成 `.xlsx`，放在來源資料夾；兩份報表不必同時存在。
-2. 執行 `python scripts\build_dashboard.py` 更新 `public\phoenixes-film-inventory\dashboard-data.js`。
+2. 在測試副本執行 `python -X utf8 -B scripts\refresh_inventory_history.py --app public\phoenixes-film-inventory` 更新庫存與趨勢。若只想檢查來源，請使用換機文件中的唯讀驗收指令。
 3. 用 `scripts\start_dashboard.ps1` 啟動本機預覽。
 
 線上更新：

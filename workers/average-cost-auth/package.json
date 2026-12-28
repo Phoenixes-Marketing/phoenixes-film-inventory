@@ -2,8 +2,10 @@
   "name": "phoenixes-film-inventory-cost-worker",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "check": "wrangler types --check && tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {

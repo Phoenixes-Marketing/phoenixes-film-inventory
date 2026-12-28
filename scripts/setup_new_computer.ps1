@@ -3,7 +3,8 @@ param(
     [switch]$SkipPipInstall,
     [switch]$SkipCloudflareSetup,
     [switch]$SkipShortcut,
-    [switch]$NoSourceCheck
+    [switch]$NoSourceCheck,
+    [switch]$SkipRemoteCheck
 )
 
 Set-StrictMode -Version Latest
@@ -82,12 +83,12 @@ function Get-GitOutput {
 
 $DefaultSource = "Z:\TO$([char]0x627F)$([char]0x61B2)\ERP\IACF"
 if ([string]::IsNullOrWhiteSpace($Source)) {
-    $Source = $DefaultSource
+    $Source = & git -C (Join-Path $PSScriptRoot "..") config --local --get phoenixes.erpSource
+    if (-not $Source) { $Source = $DefaultSource }
 }
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $RepoUrlSsh = "git@github.com:Phoenixes-Marketing/phoenixes-film-inventory.git"
-$RepoUrlHttps = "https://github.com/Phoenixes-Marketing/phoenixes-film-inventory.git"
 $RequirementsFile = Join-Path $ProjectRoot "requirements.txt"
 $Updater = Join-Path $ProjectRoot "update-online-inventory.cmd"
 $UpdateScript = Join-Path $ProjectRoot "scripts\update_online_inventory.ps1"
@@ -116,13 +117,20 @@ $insideWorkTree = (& git -C $ProjectRoot rev-parse --is-inside-work-tree 2>$null
 if ($LASTEXITCODE -ne 0 -or $insideWorkTree -ne "true") {
     throw "This folder is not a Git repository. Clone the repo first: $RepoUrlSsh"
 }
+if ((Get-GitOutput -Arguments @("branch", "--show-current")) -ne "main") {
+    throw "Check out the main branch first."
+}
+foreach ($field in @("user.name", "user.email")) {
+    & git -C $ProjectRoot config --get $field *> $null
+    if ($LASTEXITCODE -ne 0) { throw "Please configure git $field before setup." }
+}
 
 $remoteNames = @(Get-GitOutput -Arguments @("remote"))
 if ($remoteNames -notcontains "github") {
     if ($remoteNames -contains "origin") {
         $originUrl = (Get-GitOutput -Arguments @("remote", "get-url", "origin") | Select-Object -First 1)
         Invoke-Checked -Command "git" -Arguments @("-C", $ProjectRoot, "remote", "add", "github", $originUrl)
-        Write-Ok "Added github remote from origin: $originUrl"
+        Write-Ok "Added github remote from origin"
     }
     else {
         Invoke-Checked -Command "git" -Arguments @("-C", $ProjectRoot, "remote", "add", "github", $RepoUrlSsh)
@@ -130,12 +138,26 @@ if ($remoteNames -notcontains "github") {
     }
 }
 else {
-    $githubUrl = (Get-GitOutput -Arguments @("remote", "get-url", "github") | Select-Object -First 1)
-    Write-Ok "github remote exists: $githubUrl"
+    Write-Ok "github remote exists"
+}
+if (-not $SkipRemoteCheck) {
+    Write-Step "Checking GitHub access without pushing"
+    foreach ($url in @((Get-GitOutput -Arguments @("remote","get-url","github")), (Get-GitOutput -Arguments @("remote","get-url","--push","github")))) {
+        if ($url -notmatch '^(git@github\.com:|https://github\.com/|ssh://git@github\.com/)Phoenixes-Marketing/phoenixes-film-inventory(\.git)?$') {
+            throw "Unexpected github remote. Check the repository and use a credential manager for HTTPS."
+        }
+    }
+    Invoke-Checked -Command "git" -Arguments @("fetch","github","main","gh-pages")
+    if ((Get-GitOutput -Arguments @("rev-parse","HEAD")) -ne (Get-GitOutput -Arguments @("rev-parse","github/main"))) {
+        throw "This clone differs from github/main. Check git status and sync before updating."
+    }
+    Invoke-Checked -Command "git" -Arguments @("push","--dry-run","github","HEAD:refs/heads/main","refs/remotes/github/gh-pages:refs/heads/gh-pages")
 }
 
 Write-Step "Checking project files"
-foreach ($path in @($RequirementsFile, $Updater, $UpdateScript, $ShortcutScript, $PurchaseAlertSettingsFile, $AverageCostWorkerPackage)) {
+foreach ($path in @($RequirementsFile, $Updater, $UpdateScript, $ShortcutScript, $PurchaseAlertSettingsFile, $AverageCostWorkerPackage,
+        "$AverageCostWorkerDir\package-lock.json", "$AverageCostWorkerDir\sync-cost.mjs", "$AverageCostWorkerDir\wrangler.jsonc",
+        "$PSScriptRoot\update_average_cost.ps1", "$PSScriptRoot\refresh_inventory_history.py", "$PSScriptRoot\verify_inventory_restore.py")) {
     if (-not (Test-Path $path)) {
         throw "Missing required project file: $path"
     }
@@ -144,7 +166,7 @@ Write-Ok "Project files are present"
 
 if (-not $SkipPipInstall) {
     Write-Step "Installing Python packages"
-    $pipArgs = $pythonArgsPrefix + @("-m", "pip", "install", "-r", $RequirementsFile)
+    $pipArgs = $pythonArgsPrefix + @("-X", "utf8", "-m", "pip", "install", "-r", $RequirementsFile)
     Invoke-Checked -Command $pythonCommand.Source -Arguments $pipArgs -WorkingDirectory $ProjectRoot
     Write-Ok "Python packages installed"
 }
@@ -153,7 +175,7 @@ else {
 }
 
 Write-Step "Verifying Python packages"
-$verifyArgs = $pythonArgsPrefix + @("-c", "import python_calamine, openpyxl; print('python packages OK')")
+$verifyArgs = $pythonArgsPrefix + @("-X", "utf8", "-B", "-c", "import sys, python_calamine, openpyxl; assert sys.version_info >= (3, 10); print('python packages OK')")
 Invoke-Checked -Command $pythonCommand.Source -Arguments $verifyArgs -WorkingDirectory $ProjectRoot
 Write-Ok "Python packages can be imported"
 
@@ -164,21 +186,16 @@ if (-not $SkipCloudflareSetup) {
     if (-not $npmCommand) {
         $npmCommand = Require-Command -Name "npm"
     }
-    Invoke-Checked -Command $npmCommand.Source -Arguments @("install") -WorkingDirectory $AverageCostWorkerDir
+    Invoke-Checked -Command "node" -Arguments @("-e", "const [major,minor]=process.versions.node.split('.').map(Number); if (major < 22 || (major === 22 && minor < 18)) throw Error('Use Node.js 22.18+ or 24 LTS')")
+    Invoke-Checked -Command $npmCommand.Source -Arguments @("ci", "--include=dev", "--no-audit", "--no-fund") -WorkingDirectory $AverageCostWorkerDir
     $wrangler = Join-Path $AverageCostWorkerDir "node_modules\.bin\wrangler.cmd"
     if (-not (Test-Path -LiteralPath $wrangler)) {
         throw "Cloudflare updater was not installed: $wrangler"
     }
     Write-Ok "Cloudflare update tool installed"
 
-    & $wrangler whoami
-    if ($LASTEXITCODE -eq 0) {
-        Write-Ok "Cloudflare login is ready"
-    }
-    else {
-        Write-Note "Cloudflare is not signed in yet. Run this once before updating average cost:"
-        Write-Note "$wrangler login"
-    }
+    Invoke-Checked -Command $npmCommand.Source -Arguments @("test") -WorkingDirectory $AverageCostWorkerDir
+    Invoke-Checked -Command $npmCommand.Source -Arguments @("run","check") -WorkingDirectory $AverageCostWorkerDir
 }
 else {
     Write-Note "Cloudflare average cost updater setup skipped"
@@ -198,7 +215,10 @@ if (-not $NoSourceCheck) {
         $latest = $excelFiles | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         Write-Ok "ERP source folder is available"
         Write-Note "Latest Excel: $($latest.Name)"
+        $restoreArgs = $pythonArgsPrefix + @("-X","utf8","-B","$PSScriptRoot\verify_inventory_restore.py","--source",$Source)
+        Invoke-Checked -Command $pythonCommand.Source -Arguments $restoreArgs
     }
+    Invoke-Checked -Command "git" -Arguments @("config","--local","phoenixes.erpSource",(Resolve-Path -LiteralPath $Source).Path)
 }
 else {
     Write-Note "ERP source folder check skipped"
@@ -213,8 +233,20 @@ else {
     Write-Note "Shortcut creation skipped"
 }
 
+if (-not $SkipCloudflareSetup -and -not $SkipRemoteCheck) {
+    Write-Step "Verifying Cloudflare without changing any data"
+    & node --experimental-strip-types "$AverageCostWorkerDir\sync-cost.mjs" --check
+    if ($LASTEXITCODE -ne 0) {
+        Write-Note "Sign in using: & '$wrangler' login"
+        throw "Cloudflare verification incomplete. Check the account, worker version and KV access, then retry."
+    }
+}
 Write-Step "Done"
-Write-Ok "This computer is ready to update the online inventory dashboard."
+if ($SkipRemoteCheck -or $SkipCloudflareSetup -or $NoSourceCheck -or $excelFiles.Count -eq 0) {
+    Write-Note "Partial setup only. Run full setup before relying on this computer for uploads."
+} else {
+    Write-Ok "Restore checks passed. No data was published. Actual write permissions require an authorized upload."
+}
 Write-Note "Export the ERP Excel report to: $Source"
 Write-Note "Then run: $Updater"
 Write-Note "If Git push fails, sign in or configure GitHub SSH/HTTPS credentials for this repo."

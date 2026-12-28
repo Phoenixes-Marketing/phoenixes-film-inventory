@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import re
 import sys
 from collections import OrderedDict
@@ -119,7 +120,10 @@ def build_average_cost(
     report_date: date | None,
     dashboard: dict[str, Any],
 ) -> dict[str, Any]:
+    fingerprint = file_sha256(path)
     rows, dimension = BASE.workbook_rows(path)
+    if file_sha256(path) != fingerprint:
+        raise ValueError("Movement workbook changed while being read")
     product_rows: OrderedDict[str, dict[str, Any]] = OrderedDict()
     current_code = ""
 
@@ -132,7 +136,7 @@ def build_average_cost(
             parts = product_text.split(" ", 1)
             current_code = parts[0] if parts else ""
             if current_code:
-                product_rows.setdefault(current_code, {"averageCost": None})
+                product_rows.setdefault(current_code, {"averageCost": None, "lastNonzeroCost": None})
             continue
 
         if not current_code:
@@ -140,6 +144,8 @@ def build_average_cost(
         average_cost = parse_number(cells.get("V"))
         if average_cost is not None:
             product_rows[current_code]["averageCost"] = average_cost
+            if average_cost != 0:
+                product_rows[current_code]["lastNonzeroCost"] = average_cost
 
     output_items: dict[str, dict[str, float | None]] = {}
     matched = 0
@@ -155,32 +161,33 @@ def build_average_cost(
 
         matched += 1
         average_cost = movement["averageCost"]
-        if average_cost is None:
+        if average_cost == 0 and movement["lastNonzeroCost"] is not None:
+            average_cost = movement["lastNonzeroCost"]
+        if average_cost is None or not math.isfinite(average_cost):
             missing_cost += 1
         elif float(average_cost) == 0:
             zero_cost += 1
         output_items[code] = {"averageCost": average_cost}
 
     dashboard_item_count = len(dashboard.get("items", []))
-    if matched != dashboard_item_count or missing_cost != 0:
+    if not dashboard_item_count or len(output_items) != dashboard_item_count or matched != dashboard_item_count or missing_cost != 0:
         raise ValueError(
             "Movement workbook failed validation: "
             f"matched={matched}/{dashboard_item_count}, missingCost={missing_cost}"
         )
 
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "generatedAt": datetime.now().isoformat(timespec="seconds"),
         "source": {
             "type": "averageCost",
             "filename": path.name,
-            "path": str(path),
             "reportDate": report_date.isoformat() if report_date else "",
             "lastModified": datetime.fromtimestamp(path.stat().st_mtime).isoformat(
                 timespec="seconds"
             ),
             "sizeBytes": path.stat().st_size,
-            "sha256": file_sha256(path),
+            "sha256": fingerprint,
             "dimension": dimension,
         },
         "items": output_items,

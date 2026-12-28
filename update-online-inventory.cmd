@@ -10,7 +10,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PROJECT_DIR%scripts\up
 set "EXITCODE=%ERRORLEVEL%"
 
 echo.
-if "%EXITCODE%"=="0" (
+if "%EXITCODE%"=="2" (
+  echo Public data pushed. Average cost needs attention. Check the log and retry.
+) else if "%EXITCODE%"=="0" (
   echo Update completed. You can close this window.
 ) else (
   echo Update failed. Please send the error text above to Codex.

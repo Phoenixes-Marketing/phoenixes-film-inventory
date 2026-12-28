@@ -21,8 +21,9 @@
 - Worker API：`https://phoenixes-film-inventory-traffic.phoenixes-marketing.workers.dev`
 - Cloudflare workers.dev 子網域：`phoenixes-marketing.workers.dev`
 - D1 database name：`phoenixes-film-inventory-traffic`
-- 冷卻時間：180 秒
-- 冷卻方式：同一 IP 每 3 分鐘最多計 1 次
+- 冷卻時間：10,800 秒（3 小時）
+- 冷卻方式：同一 IP 距離上次計入未滿 3 小時，不重複計數；台灣時間午夜換日後重新計數。
+- 2026-10-12 已部署並讀回確認正式 API 的冷卻時間為 10,800 秒；Worker 版本為 `573accac-22a8-4b68-9ca4-69e405277ec8`。
 
 ## 前端工作原理
 
@@ -44,12 +45,12 @@
 4. 用 `COUNTER_SALT + 日期 + IP` 做 SHA-256 hash，只存匿名 hash，不存原始 IP。
 5. 查 D1 的 `client_cooldowns`：
    - 同一 IP 今天第一次進入，計數 +1。
-   - 同一 IP 距離上次計數未滿 180 秒，不加次數。
-   - 同一 IP 距離上次計數滿 180 秒，再加一次。
+   - 同一 IP 距離上次計數未滿 10,800 秒，不加次數。
+   - 同一 IP 距離上次計數滿 10,800 秒，再加一次。
 6. 今日總數存在 D1 的 `daily_counts`。
 7. API 回傳今日總數給前端。
 
-預設是同一 IP 冷卻 3 分鐘。如果要改成「同 IP 但不同瀏覽器也分開算」，把 `workers\traffic-counter\wrangler.toml` 裡的：
+預設是同一 IP 冷卻 3 小時。如果要改成「同 IP 但不同瀏覽器也分開算」，把 `workers\traffic-counter\wrangler.toml` 裡的：
 
 ```toml
 CLIENT_KEY_MODE = "ip"
@@ -141,6 +142,6 @@ window.INVENTORY_TRAFFIC_COUNTER_CONFIG = {
 ## 已知限制
 
 - 這不是精準人數統計，而是「每日使用頻率」。
-- 同公司共用同一外部 IP 時，3 分鐘內可能只算一次。
+- 同公司共用同一外部 IP 時，3 小時內可能只算一次。
 - 手機網路換 IP、VPN 或刻意刷流量，仍可能造成多算。
 - API 或 D1 故障時，頁面只會顯示 `-`，庫存監控本體不受影響。

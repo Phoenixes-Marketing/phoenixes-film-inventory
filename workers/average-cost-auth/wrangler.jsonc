@@ -5,6 +5,9 @@
   "compatibility_date": "2026-07-24",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "secrets": {
+    "required": ["INVENTORY_SHARED_PASSWORD", "SESSION_SECRET"]
+  },
   "kv_namespaces": [
     {
       "binding": "COST_DATA",

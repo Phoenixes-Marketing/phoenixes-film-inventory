@@ -17,7 +17,8 @@ catch {
 }
 
 if ([string]::IsNullOrWhiteSpace($Source)) {
-    $Source = "Z:\TO$([char]0x627F)$([char]0x61B2)\ERP\IACF"
+    $Source = & git -C (Join-Path $PSScriptRoot "..") config --local --get phoenixes.erpSource
+    if (-not $Source) { $Source = "Z:\TO$([char]0x627F)$([char]0x61B2)\ERP\IACF" }
 }
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
@@ -33,6 +34,7 @@ $InternalAccessJsFile = Join-Path $PublicAppDir "internal-access.js"
 $BuildScript = Join-Path $ProjectRoot "scripts\refresh_inventory_history.py"
 $HistoryFiles = @("stock-history-data.js", "shipment-summary.js")
 $TrendFiles = $HistoryFiles + @("stock-history.css", "stock-history.js")
+$VerifyFiles = $TrendFiles + @("internal-access.js", "internal-access.css", "internal-access-config.js")
 $PurchaseAlertBuildScript = Join-Path $ProjectRoot "scripts\build_purchase_alerts.py"
 $AverageCostUpdateScript = Join-Path $ProjectRoot "scripts\update_average_cost.ps1"
 $PurchaseAlertSettingsName = [string][char]0x63A1 + [string][char]0x8CFC + [string][char]0x63D0 + [string][char]0x9192 + [string][char]0x8A2D + [string][char]0x5B9A + ".xlsx"
@@ -196,6 +198,7 @@ function Copy-PublicFilesToDeploy {
         @{ From = $InternalAccessJsFile; To = "internal-access.js" },
         @{ From = (Join-Path $PublicRoot "robots.txt"); To = "robots.txt" },
         @{ From = (Join-Path $PublicAppDir "favicon.png"); To = "favicon.png" },
+        @{ From = (Join-Path $PublicAppDir "apple-touch-icon.png"); To = "apple-touch-icon.png" },
         @{ From = (Join-Path $PublicRoot "favicon.svg"); To = "favicon.svg" }
     )
 
@@ -237,7 +240,7 @@ function Commit-And-Push-MainIfNeeded {
     }
 
     Invoke-Git -Arguments (@("add") + $dataPaths)
-    Invoke-Git -Arguments @("commit", "-m", $CommitMessage)
+    Invoke-Git -Arguments (@("commit", "-m", $CommitMessage, "--") + $dataPaths)
     Invoke-Git -Arguments @("push", "github", "main")
     Write-Ok "Main branch backup pushed"
 }
@@ -252,7 +255,7 @@ function Commit-And-Push-DeployIfNeeded {
         return
     }
 
-    Invoke-Git -Arguments (@("add", "index.html", "dashboard-data.js", "material-spec-data.js", "purchase-alert-data.js", "traffic-counter-config.js", "internal-access-config.js", "internal-access.css", "internal-access.js", "robots.txt", "favicon.svg", "favicon.png", ".nojekyll", "README.md") + $TrendFiles) -WorkingDirectory $DeployDir
+    Invoke-Git -Arguments (@("add", "index.html", "dashboard-data.js", "material-spec-data.js", "purchase-alert-data.js", "traffic-counter-config.js", "internal-access-config.js", "internal-access.css", "internal-access.js", "robots.txt", "favicon.svg", "favicon.png", "apple-touch-icon.png", ".nojekyll", "README.md") + $TrendFiles) -WorkingDirectory $DeployDir
     Invoke-Git -Arguments @("commit", "-m", $CommitMessage) -WorkingDirectory $DeployDir
     Invoke-Git -Arguments @("push", "github", "gh-pages") -WorkingDirectory $DeployDir
     Write-Ok "GitHub Pages pushed"
@@ -280,7 +283,7 @@ function Verify-LiveData {
             $purchaseResponse = Invoke-WebRequest -Uri $purchaseUrl -UseBasicParsing -TimeoutSec 15
             $purchaseVerified = [string]::IsNullOrWhiteSpace($PurchaseAlertGeneratedAt) -or $purchaseResponse.Content.Contains($PurchaseAlertGeneratedAt)
             $trendVerified = $true
-            foreach ($file in $TrendFiles) {
+            foreach ($file in $VerifyFiles) {
                 $local = (Get-Content -LiteralPath (Join-Path $PublicAppDir $file) -Raw -Encoding UTF8).Replace("`r`n", "`n").Trim()
                 $remote = Invoke-WebRequest -Uri "$LiveUrl${file}?check=$cacheBust" -UseBasicParsing -TimeoutSec 15
                 $remoteText = [System.Text.Encoding]::UTF8.GetString($remote.RawContentStream.ToArray()).Replace("`r`n", "`n").Trim()
@@ -290,7 +293,7 @@ function Verify-LiveData {
                 }
             }
             $homepageResponse = Invoke-WebRequest -Uri "${LiveUrl}?check=$cacheBust" -UseBasicParsing -TimeoutSec 15
-            if ($trendVerified -and $homepageResponse.Content.Contains("stock-history.js") -and $response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
+            if ($trendVerified -and $homepageResponse.Content.Contains("stock-history.js") -and $homepageResponse.Content.Contains('id="cost-version"') -and $response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
                 $verified = $true
                 break
             }
@@ -345,6 +348,25 @@ try {
         throw "Purchase alert settings file not found: $PurchaseAlertSettingsFile"
     }
     Get-GitOutput -Arguments @("remote", "get-url", "github") | Out-Null
+    if ((Get-GitOutput -Arguments @("branch","--show-current")) -ne "main") {
+        throw "Switch to the main branch before updating."
+    }
+    if ((Get-GitOutput -Arguments @("diff","--cached","--name-only")) -or
+        (Get-GitOutput -Arguments @("status","--porcelain","--",".",":(exclude)$PurchaseAlertSettingsRelativePath"))) {
+        throw "Unpublished project changes found. Review and back them up before running the data updater."
+    }
+    if ((Test-Path -LiteralPath $DeployDir) -and
+        ((Get-GitOutput -Arguments @("branch","--show-current") -WorkingDirectory $DeployDir) -ne "gh-pages" -or
+        (Get-GitOutput -Arguments @("status","--porcelain") -WorkingDirectory $DeployDir))) {
+        throw "Please review the GitHub Pages worktree before updating."
+    }
+    Invoke-Git -Arguments @("fetch","github","main","gh-pages")
+    if ((Get-GitOutput -Arguments @("rev-parse","HEAD")) -ne (Get-GitOutput -Arguments @("rev-parse","github/main"))) {
+        throw "This computer is not in sync with GitHub main. Check git status and sync before updating."
+    }
+    foreach ($field in @("user.name","user.email")) {
+        Get-GitOutput -Arguments @("config","--get",$field) | Out-Null
+    }
     Write-Ok "Environment check passed"
 
     Write-Step "Reading ERP Excel and building dashboard data"
@@ -358,7 +380,7 @@ try {
     Write-Note "Generated at: $($dashboardData.generatedAt)"
 
     Write-Step "Reading purchase alert settings"
-    $purchaseArgs = $pythonArgsPrefix + @($PurchaseAlertBuildScript, "--source", $PurchaseAlertSettingsFile, "--output", $PurchaseAlertDataFile)
+    $purchaseArgs = $pythonArgsPrefix + @("-X","utf8","-B",$PurchaseAlertBuildScript, "--source", $PurchaseAlertSettingsFile, "--output", $PurchaseAlertDataFile)
     Invoke-External -Command $pythonCommand.Source -Arguments $purchaseArgs -WorkingDirectory $ProjectRoot
     $purchaseAlertData = Read-PurchaseAlertData -Path $PurchaseAlertDataFile
     Write-Ok "purchase-alert-data.js generated"
@@ -367,7 +389,14 @@ try {
     Write-Note "Generated at: $($purchaseAlertData.generatedAt)"
 
     Write-Step "Updating protected average cost data"
-    & $AverageCostUpdateScript -Source $Source -DashboardData $DataFile
+    $costIncomplete = $false
+    try {
+        & $AverageCostUpdateScript -Source $Source -DashboardData $DataFile
+    }
+    catch {
+        $costIncomplete = $true
+        Write-Warning "Average cost update incomplete. $($_.Exception.Message)"
+    }
 
     $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm"
     $commitMessage = "Update inventory data $timestamp"
@@ -380,6 +409,10 @@ try {
 
     Write-Step "Done"
     Write-Ok "Live URL: $LiveUrl"
+    if ($costIncomplete) {
+        Write-Warning "Public files were pushed, but protected costs were NOT verified. Check the log and retry."
+        exit 2
+    }
     if (-not $NoOpen) {
         Start-Process $LiveUrl
     }

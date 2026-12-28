@@ -1,3 +1,5 @@
+import { parseCosts, previousKey, supportedSchemas } from "./cost-data.ts";
+
 const encoder = new TextEncoder();
 const MAX_LOGIN_BODY_BYTES = 4096;
 const MAX_PASSWORD_CHARS = 512;
@@ -14,14 +16,6 @@ type TokenPayload = {
 type LoginAttempt = {
   count: number;
   resetAt: number;
-};
-
-type AverageCostData = {
-  schemaVersion: number;
-  generatedAt: string;
-  source: Record<string, unknown>;
-  items: Record<string, { averageCost: number | null }>;
-  summary: Record<string, unknown>;
 };
 
 function securityHeaders(): Headers {
@@ -383,21 +377,35 @@ async function handleInternalData(
     );
   }
 
-  const data = await env.COST_DATA.get<AverageCostData>(env.DATA_KEY, "json");
-  if (
-    !data ||
-    data.schemaVersion !== 1 ||
-    typeof data.items !== "object" ||
-    data.items === null
-  ) {
-    return jsonResponse(
-      request,
-      env,
-      { message: "平均成本資料尚未上傳。" },
-      503,
-    );
+  async function readCosts(key: string) {
+    try {
+      return parseCosts(await env.COST_DATA.get(key, "text"));
+    } catch {
+      return { error: "暫時無法讀取平均成本，請稍後再試。" };
+    }
   }
-  return jsonResponse(request, env, data);
+
+  const [current, previous] = await Promise.all([
+    readCosts(env.DATA_KEY),
+    readCosts(previousKey(env.DATA_KEY)),
+  ]);
+  const explicit = new URL(request.url).searchParams.get("version") === "previous";
+  const fallback = !explicit && "error" in current;
+  const selected = explicit || fallback ? previous : current;
+  if ("error" in selected) {
+    const message = explicit ? "上一版平均成本暫時無法讀取。" :
+      "error" in current ? current.error : selected.error;
+    return jsonResponse(request, env, { message }, 503);
+  }
+  const { schemaVersion, source, items } = selected.data;
+  return jsonResponse(request, env, {
+    schemaVersion,
+    source: { reportDate: source.reportDate },
+    items,
+    version: explicit || fallback ? "previous" : "current",
+    fallback,
+    previousDate: "data" in previous ? previous.data.source.reportDate : null,
+  });
 }
 
 async function route(request: Request, env: Env): Promise<Response> {
@@ -416,6 +424,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       service: "封王封膜庫存－平均成本登入服務",
       status: "ok",
       configured: secretsReady(env),
+      costSchemas: supportedSchemas,
+      previousVersion: true,
     });
   }
   if (url.pathname === "/api/login" && request.method === "POST") {

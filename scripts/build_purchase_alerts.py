@@ -167,7 +167,6 @@ def build_settings(path: Path) -> dict[str, Any]:
     return {
         "generatedAt": datetime.now().isoformat(timespec="seconds"),
         "source": {
-            "path": str(path),
             "filename": path.name,
             "engine": engine,
             "lastModified": datetime.fromtimestamp(path.stat().st_mtime).isoformat(

@@ -116,8 +116,8 @@ function normalizeApp(value) {
 }
 
 function cooldownSeconds(env) {
-  const seconds = Number(env.COOLDOWN_SECONDS || 180);
-  return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 180;
+  const seconds = Number(env.COOLDOWN_SECONDS || 10800);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 10800;
 }
 
 function todayKeyInTaipei() {

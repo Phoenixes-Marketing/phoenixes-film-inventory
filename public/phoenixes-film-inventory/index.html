@@ -12,8 +12,8 @@
   <script src="./purchase-alert-data.js"></script>
   <script src="./traffic-counter-config.js?v=20260709-traffic-api"></script>
   <script src="./internal-access-config.js?v=20260724-cost-auth"></script>
-  <link rel="stylesheet" href="./internal-access.css?v=20260724-cost-auth">
-  <script src="./internal-access.js?v=20260724-cost-auth" defer></script>
+  <link rel="stylesheet" href="./internal-access.css?v=20261228-cost-history">
+  <script src="./internal-access.js?v=20261228-cost-history" defer></script>
   <link rel="stylesheet" href="./stock-history.css?v=11">
   <script src="./shipment-summary.js?v=10" defer></script>
   <script src="./stock-history.js?v=11" defer></script>
@@ -1202,6 +1202,10 @@
               <span>重新整理</span>
             </button>
           </div>
+          <div class="cost-version" id="cost-version" hidden>
+            <span role="status"></span>
+            <button type="button"></button>
+          </div>
           <nav class="category-tabs" id="category-tabs" aria-label="分類與採購提醒篩選"></nav>
         </div>
       </div>
@@ -1797,7 +1801,7 @@
       const businessMetricsHtml = state.internalUnlocked ? `
         <div class="business-metrics" aria-label="平均成本（未稅）">
           <span class="business-metric">
-            <span class="business-metric-label">平均成本（未稅）</span>
+            <span class="business-metric-label">${costSalesData.version === "previous" ? "上一版平均成本" : "平均成本"}（未稅）</span>
             <span class="business-metric-value">${formatAverageCost(costSales?.averageCost)}</span>
           </span>
         </div>

@@ -7,7 +7,7 @@ preview_urls = false
 [vars]
 APP_ID = "phoenixes-film-inventory"
 ALLOWED_ORIGINS = "https://phoenixes-marketing.github.io,http://127.0.0.1:8765,http://localhost:8765"
-COOLDOWN_SECONDS = "180"
+COOLDOWN_SECONDS = "10800"
 CLIENT_KEY_MODE = "ip"
 
 [[d1_databases]]

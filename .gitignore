@@ -13,6 +13,12 @@
 # misc
 .DS_Store
 ~$*.xlsx
+__pycache__/
+.venv/
+*.xlsx
+!data/採購提醒設定.xlsx
+*average-cost*.json
+cost.json
 *.pem
 .env*
 **/.dev.vars

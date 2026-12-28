@@ -2,6 +2,10 @@
   const config = window.INVENTORY_INTERNAL_ACCESS_CONFIG || {};
   const apiBase = String(config.apiBase || "").replace(/\/+$/, "");
   const storageKey = "phoenixes.inventory.internal-access.v1";
+  const versionBar = document.getElementById("cost-version");
+  const switchButton = versionBar.querySelector("button");
+  const versionStatus = versionBar.querySelector("span");
+  let requestId = 0;
   const endpoints = {
     session: `${apiBase}/api/session`,
     login: `${apiBase}/api/login`,
@@ -125,6 +129,7 @@
 
     ui.layer.querySelector(".internal-auth-close").addEventListener("click", closeDialog);
     ui.layer.querySelector(".internal-auth-lock").addEventListener("click", lockNow);
+    switchButton.addEventListener("click", switchVersion);
     ui.form.addEventListener("submit", submitPassword);
     ui.layer.addEventListener("click", (event) => {
       if (event.target === ui.layer) closeDialog();
@@ -165,7 +170,21 @@
     state.internalUnlocked = unlocked;
     if (!unlocked) {
       costSalesData = { items: {}, source: {} };
+      versionStatus.textContent = "";
+      switchButton.textContent = "";
+    } else {
+      const previous = costSalesData.version === "previous";
+      const date = costSalesData.source?.reportDate || "";
+      const label = previous ? "上一版成本" : "平均成本";
+      const warning = costSalesData.fallback ? "現版暫時無法讀取\n" : "";
+      versionStatus.textContent = `${warning}${label} · ${date}`;
+      versionBar.dataset.version = previous ? "previous" : "current";
+      switchButton.hidden = !previous && !costSalesData.previousDate;
+      switchButton.textContent = previous
+        ? (costSalesData.fallback ? "重試現版" : "回到現版")
+        : `查看上一版 · ${costSalesData.previousDate || ""}`;
     }
+    versionBar.hidden = !unlocked;
     renderContent();
 
     ui.button.dataset.state = unlocked ? "unlocked" : "locked";
@@ -211,14 +230,34 @@
     return payload;
   }
 
-  async function loadInternalData(token, expiresAt = "") {
-    const response = await fetch(endpoints.internalData, {
+  async function loadInternalData(token, expiresAt = "", previous = false) {
+    const id = ++requestId;
+    const url = endpoints.internalData + (previous ? "?version=previous" : "");
+    const response = await fetch(url, {
       headers: authorizationHeaders(token),
       cache: "no-store"
     });
     const payload = await readJson(response);
+    if (id !== requestId) return;
+    if (previous && payload.version !== "previous") {
+      throw new Error("上一版平均成本暫時無法讀取。");
+    }
     costSalesData = payload;
     updateInterface(true, expiresAt);
+  }
+
+  async function switchVersion() {
+    const session = readStoredSession();
+    if (!session) return lockNow();
+    switchButton.disabled = true;
+    try {
+      await loadInternalData(session.token, session.expiresAt, costSalesData.version !== "previous");
+    } catch (error) {
+      if (error.status === 401) lockNow();
+      showToast(error.message || "無法切換版本，請稍後再試。");
+    } finally {
+      switchButton.disabled = false;
+    }
   }
 
   async function submitPassword(event) {
@@ -239,7 +278,7 @@
       saveSession(payload);
       await loadInternalData(payload.token, payload.expiresAt);
       closeDialog();
-      showToast("平均成本（未稅）已解鎖。");
+      showToast(costSalesData.fallback ? "已改用上一版平均成本。" : "平均成本（未稅）已解鎖。");
     } catch (error) {
       clearSession();
       ui.error.textContent = error.message;
@@ -251,6 +290,7 @@
   }
 
   function lockNow() {
+    requestId++;
     clearSession();
     updateInterface(false);
     closeDialog();
@@ -271,8 +311,9 @@
       });
       const payload = await readJson(response);
       await loadInternalData(session.token, payload.expiresAt);
-    } catch (_) {
-      clearSession();
+    } catch (error) {
+      if (error.status === 401) clearSession();
+      else showToast(error.message || "平均成本暫時無法讀取。");
       updateInterface(false);
     }
   }

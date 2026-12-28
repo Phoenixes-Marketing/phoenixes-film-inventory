@@ -1,3 +1,58 @@
+.cost-version:not([hidden]) {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 5px 8px 5px 12px;
+  border-radius: 12px;
+  background: #e6f4ee;
+  color: #13603d;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-version[data-version="previous"] {
+  background: #fff1d6;
+  color: #854207;
+}
+
+.cost-version [role="status"] {
+  white-space: pre-line;
+  line-height: 1.45;
+}
+
+@media (max-width: 480px) {
+  .cost-version:not([hidden]) {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .cost-version button {
+    padding-inline: 9px;
+  }
+}
+
+.cost-version button {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cost-version button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.cost-version:not([hidden]) + .category-tabs {
+  margin-top: 0;
+}
+
 .internal-access-button {
   display: inline-flex;
   align-items: center;

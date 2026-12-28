@@ -1,0 +1,3 @@
+# Wrangler checks generated definitions byte-for-byte, even on Windows.
+workers/average-cost-auth/worker-configuration.d.ts text eol=lf
+*.cmd text eol=crlf

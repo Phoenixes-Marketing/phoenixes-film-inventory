@@ -73,6 +73,31 @@
     find("#cycle-rules").textContent = "近 30 天日均用量 × 備貨天數 − 現貨，向上取整卷。試算按現貨估算，未計在途量和交期。";
   }
 
+  function detailRows({ week, qty, shipment }) {
+    const amounts = window.FILM_CYCLES?.byWarehouse?.[week]?.[code];
+    const warehouses = data.warehouseOrder
+      .filter(name => amounts?.[name] > 0)
+      .sort((a, b) => amounts[b] - amounts[a]);
+    const sum = warehouses.reduce((total, name) => total + amounts[name], 0);
+    const stock = qty == null ? "" : formatNumber(qty);
+    const total = shipment == null ? "" : formatNumber(shipment);
+    const date = display(week);
+    if (!warehouses.length || shipment == null || Math.abs(sum - shipment) > 1e-6) {
+      // Earlier exports may have totals only. Never infer warehouses from stock changes.
+      return `<tr><td>${date}</td><td>${stock}</td><td>${shipment > 0 ? "無明細" : ""}</td><td>${total}</td></tr>`;
+    }
+
+    const multiple = warehouses.length > 1;
+    const span = multiple ? warehouses.length + 1 : 1;
+    const shared = `<td rowspan="${span}">${date}</td><td rowspan="${span}">${stock}</td>`;
+    const rows = warehouses.map((name, i) => {
+      const label = escapeHtml(data.warehouseLabels?.[name] || name);
+      return `<tr>${i === 0 ? shared : ""}<td>${label}</td><td>${formatNumber(amounts[name])}</td></tr>`;
+    });
+    if (multiple) rows.push(`<tr class="history-total"><td>合計</td><td>${total}</td></tr>`);
+    return rows.join("");
+  }
+
   function render() {
     const [start, end] = limits();
     const weeks = new Map();
@@ -96,9 +121,9 @@
     caption.textContent = help;
     find("#history-detail").hidden = !hasData;
     find(".history-plot").hidden = !hasData;
-    find("tbody").innerHTML = slots.filter(p => p.qty != null || p.shipment != null).reverse().map((point) =>
-      `<tr><td>${display(point.week)}</td><td>${point.qty == null ? "" : formatNumber(point.qty)}</td><td>${point.shipment == null ? "" : formatNumber(point.shipment)}</td></tr>`
-    ).join("");
+    find("tbody").innerHTML = slots.filter(p => p.qty != null || p.shipment != null)
+      .reverse().map(detailRows).join("");
+    find(".history-table-scroll").scrollTop = 0;
     find("#history-status").textContent = hasData ? "" : "此區間尚無紀錄。";
     find("#history-body").hidden = false;
     draw();

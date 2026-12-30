@@ -37,7 +37,8 @@ def shipment_summary(workbook, codes):
                     raise ValueError("品項數量單位與庫存不符")
                 seen.add(code)
         kind = r.get("E")
-        if kind not in {"銷貨", "銷退"} or code not in codes or normalize_warehouse_name(r.get("N")) not in scope:
+        warehouse = normalize_warehouse_name(r.get("N"))
+        if kind not in {"銷貨", "銷退"} or code not in codes or warehouse not in scope:
             continue
         day = date.fromisoformat(r["A"].replace("/", "-"))
         if not lower <= day <= end:
@@ -45,15 +46,22 @@ def shipment_summary(workbook, codes):
         qty = Decimal(r["G"].replace(",", ""))
         assert qty.is_finite() and (qty <= 0 if kind == "銷退" else qty >= 0)
         sales[code][day] += qty
-        if kind == "銷貨":
+        if kind == "銷貨" and qty > 0:
             monday = day - timedelta(days=day.weekday())
-            shipped[code][monday] += qty
+            shipped[monday, code][warehouse] += qty
     weekly = {}
+    by_warehouse = {}
     monday = lower + timedelta(days=(-lower.weekday()) % 7)
     while monday + timedelta(days=6) <= end:
-        weekly[monday.isoformat()] = {code: float(shipped[code][monday]) for code in sorted(seen)}
+        week = monday.isoformat()
+        weekly[week] = {}
+        by_warehouse[week] = {}
+        for code in sorted(seen):
+            amounts = shipped[monday, code]
+            weekly[week][code] = float(sum(amounts.values()))
+            by_warehouse[week][code] = {name: float(qty) for name, qty in amounts.items()}
         monday += timedelta(days=7)
     recent = end - timedelta(days=29)
     items = {code: {"net30": float(sum(qty for day, qty in sales[code].items() if recent <= day <= end))
                     if lower <= recent else None} for code in sorted(seen)}
-    return {"through": end.isoformat(), "weekly": weekly, "items": items}
+    return {"through": end.isoformat(), "weekly": weekly, "byWarehouse": by_warehouse, "items": items}

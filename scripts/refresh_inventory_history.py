@@ -105,19 +105,19 @@ def refresh(source, app):
         if selected:
             workbook, _ = selected
             fingerprint = file_sha256(workbook)
-            if fingerprint != shipments.get("sourceHash"):
+            if fingerprint != shipments.get("sourceHash") or "byWarehouse" not in shipments:
                 candidate = shipment_summary(workbook, set(history["items"]))
                 if file_sha256(workbook) != fingerprint:
                     raise ValueError("異動明細仍在變動，請稍後再試")
-                old_weeks = shipments.get("weekly", {})
                 if candidate["through"] >= shipments["through"]:
-                    latest = candidate
-                    combined = {**old_weeks}
-                    for week, values in candidate["weekly"].items():
-                        combined[week] = {**old_weeks.get(week, {}), **values}
-                    latest["weekly"] = combined
-                    latest["sourceHash"] = fingerprint
-                    write(app, SHIPMENTS, latest)
+                    # Replace each covered product/week completely, including zero shipments.
+                    for field in ("weekly", "byWarehouse"):
+                        combined = shipments.get(field, {}).copy()
+                        for week, values in candidate[field].items():
+                            combined[week] = {**combined.get(week, {}), **values}
+                        candidate[field] = combined
+                    candidate["sourceHash"] = fingerprint
+                    write(app, SHIPMENTS, candidate)
                     shipment_changed = True
     except (OSError, ValueError, AssertionError, TypeError, KeyError, BadZipFile) as error:
         errors.append(f"出貨：{error or '報表格式或範圍未通過核對'}")

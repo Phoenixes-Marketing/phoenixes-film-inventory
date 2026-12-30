@@ -43,11 +43,13 @@
 .history-caption { margin: 5px 0 15px; font-size: 12px; line-height: 1.55; }
 #history-detail { border-top: 1px solid #e0e7e2; padding-top: 10px; font-size: 13px; }
 #history-detail summary { cursor: pointer; color: #075d50; font-weight: 650; padding: 4px 0; }
-.history-table-scroll { max-height: 200px; overflow: auto; margin-top: 6px; }
+.history-table-scroll { max-height: 260px; overflow: auto; margin-top: 6px; }
 #history-detail table { border-collapse: collapse; width: 100%; color: #30483e; }
-#history-detail th, #history-detail td { padding: 5px; border-bottom: 1px solid #e3e9e5; text-align: left; }
+#history-detail th, #history-detail td { padding: 6px; border-bottom: 1px solid #e3e9e5; text-align: left; white-space: nowrap; }
+#history-detail td { vertical-align: top; }
 #history-detail th { position: sticky; top: 0; background: #f1f5f2; }
 #history-detail td:last-child, #history-detail th:last-child { text-align: right; }
+#history-detail .history-total td { color: #075d50; background: #f3f9f6; font-weight: 700; }
 #history-source { color: #53665e; font-size: 12px; line-height: 1.5; margin: 2px 0 8px; }
 #history-metrics > div:nth-child(3) strong { color: #006553; }
 #advice-basis { color: #495f54; font-size: 13px; margin: 6px 0; }
@@ -60,7 +62,13 @@
 #order-note:empty { display: none; }
 #advice-basis p { margin: 6px 0; line-height: 1.55; }
 @media (max-width: 480px) {
+  .history-table-scroll { margin-inline: -7px; }
+  #history-detail th, #history-detail td { padding: 6px 3px; }
   #history-metrics { gap: 7px; }
   #history-metrics small { font-size: 11px; }
   #history-chart { height: 175px; }
+}
+@media (max-width: 380px) {
+  #history-detail table { font-size: 12px; }
+  #history-detail th span { display: block; font-weight: 400; }
 }

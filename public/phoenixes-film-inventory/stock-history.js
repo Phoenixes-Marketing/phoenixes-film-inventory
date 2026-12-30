@@ -90,21 +90,17 @@
       return;
     }
     if (!custom) rangeLabel.textContent = `${display(start)} – ${display(end)}`;
-    const all = stats.querySelector('[data-scope="all"]').getAttribute("aria-pressed") === "true";
-    const codes = all ? data.items.map(row => row.code) : [code];
     const totals = Object.fromEntries(data.warehouseOrder.map(name => [name, 0]));
     const last = +utc(end);
     for (let tick = +utc(start); tick <= last; tick += dayMs) {
       const day = iso(new Date(tick));
-      for (const product of codes) {
-        const amounts = daily[day]?.[product];
-        if (!amounts) {
-          message.textContent = `${display(day)} 出貨資料不完整，請縮小查詢區間。`;
-          return;
-        }
-        for (const [name, qty] of Object.entries(amounts)) {
-          totals[name] += qty;
-        }
+      const amounts = daily[day]?.[code];
+      if (!amounts) {
+        message.textContent = `${display(day)} 出貨資料不完整，請縮小查詢區間。`;
+        return;
+      }
+      for (const [name, qty] of Object.entries(amounts)) {
+        totals[name] += qty;
       }
     }
     const ranked = Object.entries(totals).filter(([, qty]) => qty > 0)
@@ -132,7 +128,6 @@
     const dates = Object.keys(window.FILM_CYCLES?.daily || {}).sort();
     from.min = to.min = dates[0] || "";
     from.max = to.max = dates.at(-1) || "";
-    selectOption(stats.querySelector('[data-scope="item"]'));
     selectOption(stats.querySelector('[data-range="30d"]'));
     showWarehouseStats();
   }

@@ -45,19 +45,15 @@
   padding: 15px 0; margin-bottom: 10px; border-block: 1px solid #dfe7e2;
   color: #213f37; font-size: 13px; line-height: 1.4;
 }
-.warehouse-head, .warehouse-summary {
+.warehouse-summary {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
 }
 #warehouse-title { margin: 0; font-size: 15px; }
-.warehouse-scope { display: flex; padding: 3px; border-radius: 9px; background: #edf2f0; }
 #warehouse-stats button {
   border: 0; border-radius: 7px; padding: 7px 12px; background: transparent;
   color: #456157; white-space: nowrap; font-weight: 550;
 }
 #warehouse-stats button:focus-visible { outline: 2px solid #075d50; outline-offset: 1px; }
-#warehouse-stats .warehouse-scope button[aria-pressed=true] {
-  background: white; color: #006352; box-shadow: 0 1px 4px #17392f24; font-weight: 700;
-}
 .warehouse-periods { display: flex; gap: 4px; margin: 12px 0; }
 #warehouse-stats .warehouse-periods button { border: 1px solid #dce5e0; }
 #warehouse-stats .warehouse-periods button[aria-pressed=true] {

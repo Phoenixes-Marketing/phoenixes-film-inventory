@@ -105,16 +105,16 @@ def refresh(source, app):
         if selected:
             workbook, _ = selected
             fingerprint = file_sha256(workbook)
-            if fingerprint != shipments.get("sourceHash") or "byWarehouse" not in shipments:
+            if fingerprint != shipments.get("sourceHash") or "daily" not in shipments or "byWarehouse" not in shipments:
                 candidate = shipment_summary(workbook, set(history["items"]))
                 if file_sha256(workbook) != fingerprint:
                     raise ValueError("異動明細仍在變動，請稍後再試")
                 if candidate["through"] >= shipments["through"]:
-                    # Replace each covered product/week completely, including zero shipments.
-                    for field in ("weekly", "byWarehouse"):
+                    # Replace each covered product/day or product/week, including zero shipments.
+                    for field in ("weekly", "byWarehouse", "daily"):
                         combined = shipments.get(field, {}).copy()
-                        for week, values in candidate[field].items():
-                            combined[week] = {**combined.get(week, {}), **values}
+                        for period, values in candidate[field].items():
+                            combined[period] = {**combined.get(period, {}), **values}
                         candidate[field] = combined
                     candidate["sourceHash"] = fingerprint
                     write(app, SHIPMENTS, candidate)

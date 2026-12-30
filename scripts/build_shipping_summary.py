@@ -26,7 +26,7 @@ def shipment_summary(workbook, codes):
     assert lower <= end
     seen = set()
     sales = defaultdict(Counter)
-    shipped = defaultdict(Counter)
+    daily_sales = defaultdict(Counter)
     scope = set(TARGET_WAREHOUSES)
     code = None
     for r in rows.values():
@@ -47,8 +47,21 @@ def shipment_summary(workbook, codes):
         assert qty.is_finite() and (qty <= 0 if kind == "銷退" else qty >= 0)
         sales[code][day] += qty
         if kind == "銷貨" and qty > 0:
-            monday = day - timedelta(days=day.weekday())
-            shipped[monday, code][warehouse] += qty
+            daily_sales[day, code][warehouse] += qty
+    # An empty warehouse map means a covered day with no sales. Missing days
+    # or items are unknown, so a date range must not treat them as zero.
+    daily = {}
+    shipped = defaultdict(Counter)
+    day = lower
+    while day <= end:
+        monday = day - timedelta(days=day.weekday())
+        values = {}
+        for code in sorted(seen):
+            amounts = daily_sales.get((day, code), {})
+            values[code] = {name: float(qty) for name, qty in amounts.items()}
+            shipped[monday, code].update(amounts)
+        daily[day.isoformat()] = values
+        day += timedelta(days=1)
     weekly = {}
     by_warehouse = {}
     monday = lower + timedelta(days=(-lower.weekday()) % 7)
@@ -64,4 +77,5 @@ def shipment_summary(workbook, codes):
     recent = end - timedelta(days=29)
     items = {code: {"net30": float(sum(qty for day, qty in sales[code].items() if recent <= day <= end))
                     if lower <= recent else None} for code in sorted(seen)}
-    return {"through": end.isoformat(), "weekly": weekly, "byWarehouse": by_warehouse, "items": items}
+    return {"through": end.isoformat(), "weekly": weekly, "byWarehouse": by_warehouse,
+            "daily": daily, "items": items}

@@ -33,6 +33,22 @@ class ShipmentTests(unittest.TestCase):
         ])
         self.assertEqual(result["weekly"], {"2026-12-07": {"A": 3.75}})
         self.assertEqual(result["byWarehouse"], {"2026-12-07": {"A": {"台南倉": 1.75, "高雄倉": 2}}})
+        self.assertEqual(result["daily"]["2026-12-06"]["A"], {"台北倉": 1})
+        self.assertEqual(result["daily"]["2026-12-09"]["A"], {})
+        self.assertEqual(result["daily"]["2026-12-14"]["A"], {"台中倉": 1})
+        self.assertEqual(result["daily"]["2026-12-15"]["A"], {})
+        self.assertNotIn("2026-12-16", result["daily"])
+
+    def test_merge_daily_sales_without_netting_returns_or_including_incomplete_days(self):
+        result = report([
+            (4, "銷貨", "台北倉", 5), (5, "銷貨", "台中倉", 0.2),
+            (5, "銷貨", "台中倉", 0.1), (5, "銷退", "台中倉", -0.1),
+            (5, "銷貨", "欣凱倉", 1), (16, "銷貨", "台北倉", 10),
+        ])
+        self.assertEqual(len(result["daily"]), 11)
+        self.assertEqual(result["daily"]["2026-12-05"]["A"], {"台中倉": 0.3, "欣凱倉": 1})
+        self.assertNotIn("2026-12-04", result["daily"])
+        self.assertNotIn("2026-12-16", result["daily"])
 
     def test_backfill_and_replace_without_losing_earlier_weeks(self):
         with TemporaryDirectory() as temp:
@@ -54,6 +70,10 @@ class ShipmentTests(unittest.TestCase):
                 initial = read(app, SHIPMENTS)
                 self.assertEqual(initial["weekly"], old)
                 self.assertEqual(initial["byWarehouse"]["2026-12-07"]["A"], {"台北倉": 2})
+                self.assertEqual(initial["daily"]["2026-12-07"]["A"], {"台北倉": 2})
+                initial["daily"]["2026-12-04"] = {"A": {"台中倉": 4}}
+                initial["daily"]["2026-12-07"]["B"] = {"高雄倉": 5}
+                write(app, SHIPMENTS, initial)
                 fingerprint.return_value = "corrected"
                 build.return_value = report([])
                 self.assertEqual(refresh(book, app), 0)
@@ -61,6 +81,8 @@ class ShipmentTests(unittest.TestCase):
                 self.assertEqual(updated["weekly"]["2026-11-30"], {"A": 4})
                 self.assertEqual(updated["weekly"]["2026-12-07"], {"A": 0, "B": 5})
                 self.assertEqual(updated["byWarehouse"]["2026-12-07"]["A"], {})
+                self.assertEqual(updated["daily"]["2026-12-07"], {"A": {}, "B": {"高雄倉": 5}})
+                self.assertEqual(updated["daily"]["2026-12-04"]["A"], {"台中倉": 4})
 
 
 if __name__ == "__main__":

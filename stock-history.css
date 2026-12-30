@@ -41,6 +41,62 @@
 #history-chart .receipt-marker { stroke: #a66b27; stroke-width: 1.4; stroke-dasharray: 4 3; }
 #history-chart .receipt-label { fill: #814c12; font-weight: 600; }
 .history-caption { margin: 5px 0 15px; font-size: 12px; line-height: 1.55; }
+#warehouse-stats {
+  padding: 15px 0; margin-bottom: 10px; border-block: 1px solid #dfe7e2;
+  color: #213f37; font-size: 13px; line-height: 1.4;
+}
+.warehouse-head, .warehouse-summary {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+}
+#warehouse-title { margin: 0; font-size: 15px; }
+.warehouse-scope { display: flex; padding: 3px; border-radius: 9px; background: #edf2f0; }
+#warehouse-stats button {
+  border: 0; border-radius: 7px; padding: 7px 12px; background: transparent;
+  color: #456157; white-space: nowrap; font-weight: 550;
+}
+#warehouse-stats button:focus-visible { outline: 2px solid #075d50; outline-offset: 1px; }
+#warehouse-stats .warehouse-scope button[aria-pressed=true] {
+  background: white; color: #006352; box-shadow: 0 1px 4px #17392f24; font-weight: 700;
+}
+.warehouse-periods { display: flex; gap: 4px; margin: 12px 0; }
+#warehouse-stats .warehouse-periods button { border: 1px solid #dce5e0; }
+#warehouse-stats .warehouse-periods button[aria-pressed=true] {
+  background: #087766; color: white; border-color: #087766;
+}
+#warehouse-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 390px; margin-bottom: 12px; }
+#warehouse-dates label, #warehouse-range, #warehouse-message { font-size: 12px; color: #53665e; }
+#warehouse-dates input {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 5px;
+  border: 1px solid #bccdc5; border-radius: 7px; background: white; color: #18342e; margin-top: 3px;
+  font-size: 14px; font-family: inherit;
+}
+#warehouse-total { color: #075d50; font-size: 14px; }
+#warehouse-bars { list-style: none; margin: 0; padding: 0; }
+#warehouse-bars li {
+  display: grid; grid-template-columns: 4em minmax(0, 1fr) 6em 4em; align-items: center;
+  gap: 10px; margin-top: 10px; white-space: nowrap;
+}
+.warehouse-track { background: #eef2f5; border-radius: 8px; height: 9px; }
+.warehouse-track i { display: block; background: #739dcd; height: 100%; min-width: 2px; border-radius: inherit; }
+#warehouse-bars strong, .warehouse-share { text-align: right; }
+.warehouse-share { color: #53665e; }
+#warehouse-bars .is-leading, #warehouse-bars .is-leading .warehouse-share { color: #006352; font-weight: 700; }
+.is-leading .warehouse-track i { background: #087766; }
+#warehouse-message { margin: 8px 0 0; }
+#warehouse-message:empty { display: none; }
+@media (max-width: 560px) {
+  #warehouse-stats button { padding: 8px 6px; font-size: 12px; }
+  #warehouse-stats .warehouse-periods button { flex: 1 1 auto; padding-inline: 2px; }
+  #warehouse-bars li { gap: 6px; grid-template-columns: 3.3em minmax(0, 1fr) 5.7em 3.8em; }
+  #warehouse-dates { gap: 6px; }
+  #warehouse-dates input { font-size: 13px; padding-inline: 2px; }
+}
+@media (max-width: 360px) {
+  .warehouse-periods { gap: 2px; }
+  #warehouse-stats .warehouse-periods button { padding-inline: 0; }
+  #warehouse-dates { grid-template-columns: 1fr; }
+  #warehouse-bars li { font-size: 12px; }
+}
 #history-detail { border-top: 1px solid #e0e7e2; padding-top: 10px; font-size: 13px; }
 #history-detail summary { cursor: pointer; color: #075d50; font-weight: 650; padding: 4px 0; }
 .history-table-scroll { max-height: 260px; overflow: auto; margin-top: 6px; }

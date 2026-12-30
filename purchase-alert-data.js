@@ -1,5 +1,5 @@
 window.PURCHASE_ALERT_SETTINGS = {
-  "generatedAt": "2026-12-30T10:55:18",
+  "generatedAt": "2026-12-30T11:14:17",
   "source": {
     "filename": "採購提醒設定.xlsx",
     "engine": "python-calamine",

@@ -5,6 +5,9 @@
   const chart = find("#history-chart");
   const caption = find("#history-caption");
   const period = find("#history-period");
+  const stats = find("#warehouse-stats");
+  const from = find("#warehouse-from");
+  const to = find("#warehouse-to");
   const dayMs = 86_400_000;
   const iso = (date) => date.toISOString().slice(0, 10);
   const utc = (day) => new Date(day + "T00:00:00Z");
@@ -32,14 +35,106 @@
     return loading;
   }
 
-  function limits() {
-    const end = utc(window.FILM_STOCK_HISTORY.dates.at(-1));
+  function monthsBefore(end, months) {
     const start = new Date(end);
     start.setUTCDate(1);
-    start.setUTCMonth(start.getUTCMonth() - Number(period.value));
+    start.setUTCMonth(start.getUTCMonth() - months);
     const lastDay = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
     start.setUTCDate(Math.min(end.getUTCDate(), lastDay));
-    return [iso(start), iso(end)];
+    return start;
+  }
+
+  function limits() {
+    const end = utc(window.FILM_STOCK_HISTORY.dates.at(-1));
+    return [iso(monthsBefore(end, Number(period.value))), iso(end)];
+  }
+
+  function selectOption(button) {
+    for (const option of button.parentElement.querySelectorAll("button")) {
+      option.setAttribute("aria-pressed", String(option === button));
+    }
+  }
+
+  function showWarehouseStats() {
+    const bars = find("#warehouse-bars");
+    const totalLabel = find("#warehouse-total");
+    const rangeLabel = find("#warehouse-range");
+    const message = find("#warehouse-message");
+    bars.replaceChildren();
+    totalLabel.textContent = rangeLabel.textContent = message.textContent = "";
+    const daily = window.FILM_CYCLES?.daily;
+    if (!daily || !to.max) {
+      message.textContent = "尚未取得每日出貨資料。";
+      return;
+    }
+
+    const preset = stats.querySelector('[data-range][aria-pressed="true"]').dataset.range;
+    const custom = preset === "custom";
+    find("#warehouse-dates").hidden = !custom;
+    if (!custom) {
+      const end = utc(to.max);
+      const first = preset === "30d" ? new Date(+end - 29 * dayMs)
+        : new Date(+monthsBefore(end, Number(preset)) + dayMs);
+      from.value = iso(first) < from.min ? from.min : iso(first);
+      to.value = to.max;
+      if (iso(first) < from.min) message.textContent = "僅統計已有資料的日期。";
+    }
+    const start = from.value, end = to.value;
+    if (custom) rangeLabel.textContent = `可查 ${display(from.min)} – ${display(to.max)}`;
+    if (!from.validity.valid || !to.validity.valid || !start || !end) {
+      message.textContent = "請在可查範圍內選擇起訖日期。";
+      return;
+    }
+    if (start > end) {
+      message.textContent = "起始日期不可晚於結束日期。";
+      return;
+    }
+    if (!custom) rangeLabel.textContent = `${display(start)} – ${display(end)}`;
+    const all = stats.querySelector('[data-scope="all"]').getAttribute("aria-pressed") === "true";
+    const codes = all ? data.items.map(row => row.code) : [code];
+    const totals = Object.fromEntries(data.warehouseOrder.map(name => [name, 0]));
+    const last = +utc(end);
+    for (let tick = +utc(start); tick <= last; tick += dayMs) {
+      const day = iso(new Date(tick));
+      for (const product of codes) {
+        const amounts = daily[day]?.[product];
+        if (!amounts) {
+          message.textContent = `${display(day)} 出貨資料不完整，請縮小查詢區間。`;
+          return;
+        }
+        for (const [name, qty] of Object.entries(amounts)) {
+          totals[name] += qty;
+        }
+      }
+    }
+    const ranked = Object.entries(totals).filter(([, qty]) => qty > 0)
+      .map(([name, qty]) => [name, Number(qty.toFixed(8))])
+      .sort((a, b) => b[1] - a[1]);
+    const total = ranked.reduce((sum, [, qty]) => sum + qty, 0);
+    totalLabel.textContent = `總出貨量 ${formatNumber(total)} 卷`;
+    if (!total) {
+      message.textContent = "這段期間沒有出貨。";
+      return;
+    }
+    bars.innerHTML = ranked.map(([name, qty]) => {
+      const share = qty * 100 / total;
+      const label = escapeHtml(data.warehouseLabels?.[name] || name);
+      return `<li class="${qty === ranked[0][1] ? "is-leading" : ""}">
+        <span>${label}</span>
+        <span class="warehouse-track" aria-hidden="true"><i style="width:${share}%"></i></span>
+        <strong>${formatNumber(qty)} 卷</strong>
+        <span class="warehouse-share">${share < 0.05 ? "&lt;0.1" : share.toFixed(1)}%</span>
+      </li>`;
+    }).join("");
+  }
+
+  function resetWarehouseStats() {
+    const dates = Object.keys(window.FILM_CYCLES?.daily || {}).sort();
+    from.min = to.min = dates[0] || "";
+    from.max = to.max = dates.at(-1) || "";
+    selectOption(stats.querySelector('[data-scope="item"]'));
+    selectOption(stats.querySelector('[data-range="30d"]'));
+    showWarehouseStats();
   }
 
   function metric(label, value, unit, note) {
@@ -203,6 +298,7 @@
       find("#cycle-days").value = "";
       period.value = "3";
       showAdvice();
+      resetWarehouseStats();
       render();
     } catch {
       find("#history-status").textContent = "庫存紀錄未載入，請關閉後重試。";
@@ -221,6 +317,13 @@
   });
   find("#cycle-days").addEventListener("input", showAdvice);
   period.addEventListener("change", render);
+  stats.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    selectOption(button);
+    showWarehouseStats();
+  });
+  stats.addEventListener("input", showWarehouseStats);
   function showPoint(event) {
     const hit = event.target.closest("[data-point]");
     if (!hit) return;

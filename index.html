@@ -14,9 +14,9 @@
   <script src="./internal-access-config.js?v=20260724-cost-auth"></script>
   <link rel="stylesheet" href="./internal-access.css?v=20261228-cost-history">
   <script src="./internal-access.js?v=20261228-cost-history" defer></script>
-  <link rel="stylesheet" href="./stock-history.css?v=12">
-  <script src="./shipment-summary.js?v=12" defer></script>
-  <script src="./stock-history.js?v=12" defer></script>
+  <link rel="stylesheet" href="./stock-history.css?v=13">
+  <script src="./shipment-summary.js?v=13" defer></script>
+  <script src="./stock-history.js?v=13" defer></script>
   <style>
     :root {
       color-scheme: light;
@@ -1230,6 +1230,32 @@
         <svg id="history-chart" role="group" aria-label="每週五倉總庫存與實際出貨（卷）"></svg>
       </div>
       <p class="history-caption" id="history-caption" aria-live="polite"></p>
+      <section id="warehouse-stats" aria-labelledby="warehouse-title">
+        <div class="warehouse-head">
+          <h3 id="warehouse-title">各倉出貨統計</h3>
+          <div class="warehouse-scope" role="group" aria-label="統計品項">
+            <button type="button" data-scope="item" aria-pressed="true">目前品項</button>
+            <button type="button" data-scope="all" aria-pressed="false">全部品項</button>
+          </div>
+        </div>
+        <div class="warehouse-periods" role="group" aria-label="各倉出貨統計期間">
+          <button type="button" data-range="30d" aria-pressed="true">近30天</button>
+          <button type="button" data-range="3" aria-pressed="false">近3個月</button>
+          <button type="button" data-range="6" aria-pressed="false">近半年</button>
+          <button type="button" data-range="12" aria-pressed="false">近一年</button>
+          <button type="button" data-range="custom" aria-pressed="false">自訂日期</button>
+        </div>
+        <div id="warehouse-dates" hidden>
+          <label>起始日期<input id="warehouse-from" type="date" required></label>
+          <label>結束日期<input id="warehouse-to" type="date" required></label>
+        </div>
+        <div class="warehouse-summary">
+          <span id="warehouse-range"></span>
+          <strong id="warehouse-total" aria-live="polite"></strong>
+        </div>
+        <ol id="warehouse-bars" aria-label="依出貨量排序"></ol>
+        <p id="warehouse-message" role="status"></p>
+      </section>
       <details id="advice-basis"><summary>試算要補幾卷</summary>
         <div class="cycle-controls">
           <label>希望備 <input id="cycle-days" type="number" min="1" max="365" step="1" inputmode="numeric" placeholder="天數"> 天</label>

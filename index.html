@@ -14,9 +14,9 @@
   <script src="./internal-access-config.js?v=20260724-cost-auth"></script>
   <link rel="stylesheet" href="./internal-access.css?v=20261228-cost-history">
   <script src="./internal-access.js?v=20261228-cost-history" defer></script>
-  <link rel="stylesheet" href="./stock-history.css?v=11">
-  <script src="./shipment-summary.js?v=10" defer></script>
-  <script src="./stock-history.js?v=11" defer></script>
+  <link rel="stylesheet" href="./stock-history.css?v=12">
+  <script src="./shipment-summary.js?v=12" defer></script>
+  <script src="./stock-history.js?v=12" defer></script>
   <style>
     :root {
       color-scheme: light;
@@ -1238,7 +1238,17 @@
         <p id="cycle-rules"></p>
       </details>
       <details id="history-detail"><summary>查看數量明細</summary>
-        <div class="history-table-scroll"><table><thead><tr><th scope="col">週起日</th><th scope="col">庫存（卷）</th><th scope="col">出貨（卷）</th></tr></thead><tbody></tbody></table></div>
+        <div class="history-table-scroll">
+          <table aria-label="每週庫存與分倉出貨明細">
+            <thead><tr>
+              <th scope="col">週起日</th>
+              <th scope="col">庫存<span>（卷）</span></th>
+              <th scope="col">出貨倉庫</th>
+              <th scope="col">出貨量<span>（卷）</span></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </details>
     </section>
   </dialog>

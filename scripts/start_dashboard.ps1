@@ -7,8 +7,15 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $PublicRoot = Join-Path $ProjectRoot "public"
 
-python -X utf8 -B "$ProjectRoot\scripts\build_dashboard.py"
-if ($LASTEXITCODE) { throw "Cannot read the selected ERP report folder." }
+# Only refresh a development copy. Serving production must not dirty the updater's checkout.
+$branch = & git -C $ProjectRoot branch --show-current
+if ($LASTEXITCODE) { throw "Cannot determine the dashboard checkout." }
+if ($branch -like 'dev/*') {
+  python -X utf8 -B "$ProjectRoot\scripts\build_dashboard.py"
+  if ($LASTEXITCODE) { throw "Cannot read the selected ERP report folder." }
+} else {
+  Write-Host "Serving the saved dashboard without rebuilding inventory files."
+}
 $Path = "phoenixes-film-inventory/"
 $Url = if ($Port -eq 80) { "http://localhost/$Path" } else { "http://localhost:$Port/$Path" }
 Write-Host "Local URL: $Url"

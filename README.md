@@ -19,6 +19,15 @@
 
 ## 本機預覽
 
+正式資料夾保留給日常更新。開發前在正式資料夾執行下列指令，將 `example` 換成這次的新名稱。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\new_development.ps1 -Name example
+Set-Location -LiteralPath .\.deploy\dev-example
+```
+
+以下操作在開發副本進行。正式目錄的預覽只會顯示已保存的資料。功能發布和日常上傳共用同一個入口，詳見 [開發與發布](AGENTS.md)。
+
 1. 將 ERP 分庫狀況表與庫存異動明細表匯出成 `.xlsx`，放在來源資料夾；兩份報表不必同時存在。
 2. 在測試副本執行 `python -X utf8 -B scripts\refresh_inventory_history.py --app public\phoenixes-film-inventory` 更新庫存與趨勢。若只想檢查來源，請使用換機文件中的唯讀驗收指令。
 3. 用 `scripts\start_dashboard.ps1` 啟動本機預覽。

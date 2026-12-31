@@ -152,6 +152,7 @@ if (-not $SkipRemoteCheck) {
 Write-Step "Checking project files"
 foreach ($path in @($RequirementsFile, $Updater, $UpdateScript, $ShortcutScript, $PurchaseAlertSettingsFile, $AverageCostWorkerPackage, $sourceTool,
         "$AverageCostWorkerDir\package-lock.json", "$AverageCostWorkerDir\sync-cost.mjs", "$AverageCostWorkerDir\wrangler.jsonc",
+        "$PSScriptRoot\inventory_operations.ps1", "$PSScriptRoot\inventory_pipeline.ps1", "$PSScriptRoot\new_development.ps1",
         "$PSScriptRoot\update_average_cost.ps1", "$PSScriptRoot\refresh_inventory_history.py", "$PSScriptRoot\verify_inventory_restore.py")) {
     if (-not (Test-Path $path)) {
         throw "Missing required project file: $path"

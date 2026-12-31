@@ -24,6 +24,8 @@ def erp_source(*, initialize=False):
 
 
 def save_source(folder):
+    if (ROOT / ".git").is_file():
+        raise SystemExit("請回正式專案設定 ERP 資料夾。開發副本沿用同一份設定。")
     folder = Path(folder).expanduser().absolute()
     if not folder.is_dir():
         raise SystemExit("找不到指定的 ERP 資料夾，原設定保持不變。")

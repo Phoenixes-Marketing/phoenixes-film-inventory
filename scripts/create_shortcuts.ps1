@@ -8,6 +8,9 @@ $ErrorActionPreference = "Stop"
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Updater = Join-Path $ProjectRoot "update-online-inventory.cmd"
+if ((& git -C $ProjectRoot branch --show-current) -ne "main" -or $LASTEXITCODE) {
+    throw "Create inventory shortcuts only from the main checkout."
+}
 
 if (-not (Test-Path $Updater)) {
     throw "Updater not found: $Updater"

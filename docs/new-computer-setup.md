@@ -53,6 +53,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\update_average
 
 ## 4. 換班、換機或環境故障
 
+新電腦只需要還原正式專案並建立正式捷徑，不要複製舊電腦的 `.deploy` 或鎖檔。要開發時依 [AGENTS.md](../AGENTS.md) 就地建立獨立副本。新電腦使用相同的一鍵更新與發布排隊機制，保護範圍限同一份正式專案。
+
 - 每次改用另一台電腦前，先檢查 `git status -sb`。工作區乾淨時執行 `git pull --ff-only github main`。同時間只用一台電腦上傳，避免兩邊競寫。
 - 更新前確認庫存、出貨和成本的報表日期，日常雙擊 `update-online-inventory.cmd`。若 Git 推送中斷，先看 `logs` 和兩個分支的狀態，不要強制推送。
 - [成本復原](average-cost-access.md) 與 [瀏覽計數](traffic-counter.md) 使用不同的 Cloudflare 服務。GitHub 保存 Worker 程式和計數器的 D1 建表檔，不含 KV 成本內容、D1 歷史紀錄、ERP 來源檔或任何登入憑證。

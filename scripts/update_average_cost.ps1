@@ -2,7 +2,8 @@
     [string]$Source = "",
     [string]$DashboardData = "",
     [switch]$DryRun,
-    [switch]$SeedPrevious
+    [switch]$SeedPrevious,
+    [IO.FileStream]$InventoryLock
 )
 
 Set-StrictMode -Version Latest
@@ -21,6 +22,9 @@ if ($SeedPrevious -and (-not $Source -or -not (Test-Path -LiteralPath $Source -P
 }
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if (-not $DryRun -and ((& git -C $ProjectRoot branch --show-current) -ne "main" -or $LASTEXITCODE)) {
+    throw "Publish costs only from the main checkout. Use -DryRun for development."
+}
 if ([string]::IsNullOrWhiteSpace($DashboardData)) {
     $DashboardData = Join-Path $ProjectRoot "public\phoenixes-film-inventory\dashboard-data.js"
 }
@@ -30,7 +34,17 @@ $WorkerDir = Join-Path $ProjectRoot "workers\average-cost-auth"
 $Publisher = Join-Path $WorkerDir "sync-cost.mjs"
 $TempOutput = Join-Path ([System.IO.Path]::GetTempPath()) ("phoenixes-average-cost-{0}.json" -f [guid]::NewGuid().ToString("N"))
 
+$ownLock = $null
 try {
+    if (-not $DryRun) {
+        if ($null -eq $InventoryLock) {
+            . (Join-Path $PSScriptRoot "inventory_operations.ps1")
+            $ownLock = Enter-InventoryOperation -Root $ProjectRoot
+        }
+        elseif (-not $InventoryLock.CanWrite -or $InventoryLock.Name -ne (Join-Path $ProjectRoot ".deploy\inventory-publish.lock")) {
+            throw "Invalid inventory update lock."
+        }
+    }
     $pythonCommand = Get-Command "python" -ErrorAction SilentlyContinue
     $pythonArgs = @()
     if (-not $pythonCommand) {
@@ -58,6 +72,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "平均成本更新未通過驗證，請檢查上述訊息。" }
 }
 finally {
+    if ($null -ne $ownLock) { $ownLock.Dispose() }
     if (Test-Path -LiteralPath $TempOutput -PathType Leaf) {
         Remove-Item -LiteralPath $TempOutput -Force
     }

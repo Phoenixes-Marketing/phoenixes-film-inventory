@@ -15,7 +15,7 @@
 - `main` 保存程式、採購設定、公開資料、兩個 Worker 原始碼、測試與安裝說明。`gh-pages` 只放公開靜態頁面。
 - 成本現版和備援版由 Cloudflare KV 保管，ERP 原表留在指定資料夾。GitHub 不保存成本明細、ERP 原表、登入密碼、權杖或私鑰。
 - 換電腦使用同一個 GitHub 專案與 Cloudflare 帳戶。重新登入即可沿用既有服務，無須另建 KV 或重新設定網站密碼。
-- [成本版本與復原](docs/average-cost-access.md) 說明如何查看上一版、驗證上傳及處理異常。
+- [平均成本與自動備援](docs/average-cost-access.md) 說明最新成本的驗證、備份與異常處理。
 
 ## 本機預覽
 

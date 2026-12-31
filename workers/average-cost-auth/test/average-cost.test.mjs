@@ -18,7 +18,7 @@ const now = JSON.stringify(sample(2));
 const old = JSON.stringify(sample(1));
 const next = JSON.stringify(sample(3));
 
-async function requestCosts(raw, signIn = true, backup = null, query = "") {
+async function requestCosts(raw, signIn = true, backup = null, query = "", mirror = null, reads = []) {
   const env = {
     ALLOWED_ORIGIN: origin,
     INVENTORY_SHARED_PASSWORD: crypto.randomUUID(),
@@ -28,7 +28,8 @@ async function requestCosts(raw, signIn = true, backup = null, query = "") {
     COST_DATA: {
       async get(key, type) {
         if (key.startsWith("login-attempt:")) return null;
-        assert.ok(signIn, "Cost data must only be read after authentication");
+        reads.push(key);
+        if (key === env.DATA_KEY + "-last-good") return mirror;
         if (key === env.DATA_KEY + "-previous") return backup;
         if (raw instanceof Error) throw raw;
         return raw;
@@ -57,45 +58,57 @@ for (const schemaVersion of [1, 2]) {
     assert.match(response.headers.get("Cache-Control"), /no-store/);
     const body = await response.json();
     assert.deepEqual(body.items, items);
-    assert.equal(body.version, "current");
+    assert.equal(body.fallback, false);
+    assert.equal(body.previousDate, undefined);
     assert.deepEqual(body.source, { reportDate: data.source.reportDate });
   });
 }
 
 test("unauthenticated requests cannot read costs", async () => {
-  const response = await requestCosts(now, false, old, "?version=previous");
+  const reads = [];
+  const response = await requestCosts(now, false, old, "?version=previous", now, reads);
   assert.equal(response.status, 401);
   assert.equal((await response.json()).items, undefined);
+  assert.deepEqual(reads, []);
 });
 
-test("manual selection returns the previous report, never a mislabeled current one", async () => {
-  const result = await requestCosts(now, true, old, "?version=previous");
+test("even a stale client requesting a historical report only reads the latest data", async () => {
+  const reads = [];
+  const result = await requestCosts(now, true, old, "?version=previous", now, reads);
   const body = await result.json();
-  assert.equal(body.source.reportDate, sample(1).source.reportDate);
+  assert.equal(body.source.reportDate, sample(2).source.reportDate);
   assert.equal(body.fallback, false);
-  assert.equal(body.version, "previous");
-  assert.equal((await requestCosts(now, true, null, "?version=previous")).status, 503);
-  assert.equal((await (await requestCosts(now, true, "{")).json()).version, "current");
+  assert.deepEqual(reads, [primary]);
 });
 
 test("broken, incomplete, unavailable, and unsupported current reports fall back", async () => {
   for (const broken of [null, "{", new Error("KV"), JSON.stringify(sample(2, 3)),
     JSON.stringify({ ...sample(2), items: { A: items.A } })]) {
-    const body = await (await requestCosts(broken, true, old)).json();
-    assert.equal(body.version, "previous");
+    const reads = [];
+    const body = await (await requestCosts(broken, true, old, "", now, reads)).json();
     assert.equal(body.fallback, true);
-    assert.equal(body.source.reportDate, sample(1).source.reportDate);
+    assert.equal(body.source.reportDate, sample(2).source.reportDate);
+    assert.deepEqual(reads, [primary, mirror]);
   }
 });
 
-const service = { configured: true, previousVersion: true, costSchemas: [1, 2] };
+test("the older emergency copy is only used if both current copies are unreadable", async () => {
+  const reads = [];
+  const body = await (await requestCosts(null, true, old, "", "{", reads)).json();
+  assert.equal(body.fallback, true);
+  assert.equal(body.source.reportDate, sample(1).source.reportDate);
+  assert.deepEqual(reads, [primary, mirror, backup]);
+});
+
+const service = { configured: true, automaticFallback: true, costSchemas: [1, 2] };
 const primary = "average-cost-data";
+const mirror = primary + "-last-good";
 const backup = primary + "-previous";
 function store() {
-  const data = new Map([[primary, now], [backup, old]]);
+  const data = new Map([[primary, now], [mirror, now], [backup, old]]);
   const writes = [];
   return {
-    data, writes, read: key => data.get(key), hasPrevious: () => data.has(backup),
+    data, writes, read: key => data.get(key), keys: () => new Set(data.keys()),
     write(key, text) { writes.push(key); data.set(key, text); },
   };
 }
@@ -107,9 +120,34 @@ test("check, dry run and repeat uploads never rotate data", () => {
   syncCosts(kv, service, next, { dryRun: true });
   assert.deepEqual(kv.writes, []);
   syncCosts(kv, service, next);
-  assert.deepEqual(kv.writes, [backup, primary]);
+  assert.deepEqual(kv.writes, [backup, primary, mirror]);
   assert.equal(kv.read(backup), now);
   assert.equal(kv.read(primary), next);
+  assert.equal(kv.read(mirror), next);
+});
+
+test("repeating the current report can seed or repair the mirror without rotating history", () => {
+  const kv = store();
+  kv.data.delete(mirror);
+  assert.throws(() => syncCosts(kv, service));
+  syncCosts(kv, service, now, { dryRun: true });
+  assert.deepEqual(kv.writes, []);
+  syncCosts(kv, service, now);
+  kv.data.set(mirror, "{");
+  syncCosts(kv, service, now);
+  syncCosts(kv, service);
+  assert.deepEqual(kv.writes, [mirror, mirror]);
+  assert.equal(kv.read(mirror), now);
+  assert.equal(kv.read(backup), old);
+});
+
+test("a failed primary readback cannot replace the last verified data", () => {
+  const kv = store();
+  const write = kv.write;
+  kv.write = (key, raw) => write(key, key === primary ? "{" : raw);
+  assert.throws(() => syncCosts(kv, service, next));
+  assert.equal(kv.read(mirror), now);
+  assert.deepEqual(kv.writes, [backup, primary]);
 });
 
 test("invalid input, stale source, incompatible service or failed KV read block publication", () => {
@@ -118,7 +156,7 @@ test("invalid input, stale source, incompatible service or failed KV read block 
     assert.throws(() => syncCosts(kv, service, text));
   }
   assert.throws(() => syncCosts(kv, { ...service, costSchemas: [1] }, next));
-  assert.throws(() => syncCosts(kv, { ...service, previousVersion: false }, next));
+  assert.throws(() => syncCosts(kv, { ...service, automaticFallback: false }, next));
   kv.read = () => { throw new Error("offline"); };
   assert.throws(() => syncCosts(kv, service, next));
   assert.deepEqual(kv.writes, []);

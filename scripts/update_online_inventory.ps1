@@ -288,7 +288,9 @@ function Verify-LiveData {
                 }
             }
             $homepageResponse = Invoke-WebRequest -Uri "${LiveUrl}?check=$cacheBust" -UseBasicParsing -TimeoutSec 15
-            if ($trendVerified -and $homepageResponse.Content.Contains("stock-history.js") -and $homepageResponse.Content.Contains('id="cost-version"') -and $response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
+            $localHome = (Get-Content -LiteralPath (Join-Path $PublicAppDir "index.html") -Raw -Encoding UTF8).Replace("`r`n", "`n").Trim()
+            $liveHome = [System.Text.Encoding]::UTF8.GetString($homepageResponse.RawContentStream.ToArray()).Replace("`r`n", "`n").Trim()
+            if ($trendVerified -and $homepageResponse.StatusCode -eq 200 -and $liveHome -ceq $localHome -and $response.StatusCode -eq 200 -and $response.Content.Contains($GeneratedAt) -and $purchaseResponse.StatusCode -eq 200 -and $purchaseVerified) {
                 $verified = $true
                 break
             }

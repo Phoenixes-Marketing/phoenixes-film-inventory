@@ -5,10 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
-import { parseCosts, previousKey, supportedSchemas } from "./src/cost-data.ts";
+import { lastGoodKey, parseCosts, previousKey, supportedSchemas } from "./src/cost-data.ts";
 
 const config = JSON.parse(readFileSync(new URL("./wrangler.jsonc", import.meta.url), "utf8"));
 const currentKey = config.vars.DATA_KEY;
+const mirrorKey = lastGoodKey(currentKey);
 const backupKey = previousKey(currentKey);
 
 class UpdateError extends Error {}
@@ -36,7 +37,7 @@ function wrangler(...args) {
 
 const remote = {
   read: key => wrangler("get", key),
-  hasPrevious: () => JSON.parse(wrangler("list", "--prefix", backupKey)).some(x => x.name === backupKey),
+  keys: () => new Set(JSON.parse(wrangler("list", "--prefix", currentKey)).map(x => x.name)),
   write(key, raw) {
     const dir = mkdtempSync(join(tmpdir(), "phoenixes-kv-"));
     try {
@@ -60,24 +61,28 @@ async function serviceInfo() {
 }
 
 export function syncCosts(store, service, raw, { dryRun = false, seed = false } = {}) {
-  requireThat(service.configured && service.previousVersion &&
+  requireThat(service.configured && service.automaticFallback &&
     Array.isArray(service.costSchemas) && supportedSchemas.every(v => service.costSchemas.includes(v)),
     "線上成本服務版本或設定不相容，停止寫入。");
   const currentRaw = store.read(currentKey);
   const current = validated(currentRaw, "現版");
   const currentDate = current.source.reportDate;
-  const hasBackup = store.hasPrevious();
+  const keys = store.keys();
+  const hasBackup = keys.has(backupKey);
+  function mirrorMatches() {
+    if (!keys.has(mirrorKey)) return false;
+    const copy = parseCosts(store.read(mirrorKey));
+    return "data" in copy && isDeepStrictEqual(copy.data, current);
+  }
   if (raw === undefined) {
-    requireThat(hasBackup, "缺少上一版平均成本。");
-    const previous = validated(store.read(backupKey), "上一版");
-    return `現版 ${currentDate}，上一版 ${previous.source.reportDate}，兩版皆可讀取。`;
+    requireThat(mirrorMatches(), "最新成本備份缺少或不一致，請用相同報表重新執行成本更新。");
+    return `平均成本 ${currentDate}，最新備份與現有資料一致。`;
   }
   const next = validated(raw, "匯出檔");
   const nextDate = next.source.reportDate;
   const sameFile = current.source.sha256 === next.source.sha256;
   const sameVersion = sameFile && current.schemaVersion === next.schemaVersion;
   const sameItems = isDeepStrictEqual(next.items, current.items);
-  const backup = hasBackup ? store.read(backupKey) : null;
   function publish(key, text) {
     store.write(key, text);
     const actual = validated(store.read(key), "寫入後讀回");
@@ -92,8 +97,15 @@ export function syncCosts(store, service, raw, { dryRun = false, seed = false } 
   }
   if (sameVersion) {
     requireThat(sameItems && nextDate === currentDate, "相同檔案及格式產生不同成本，請核對解析程式。");
-    validated(backup, "上一版");
-    return `平均成本 ${currentDate} 沒有變更，保留兩版。`;
+    if (!mirrorMatches()) {
+      if (!dryRun) {
+        requireThat(isDeepStrictEqual(validated(store.read(currentKey), "現版"), current),
+          "另一台電腦已更新成本，請重新確認。");
+        publish(mirrorKey, currentRaw);
+      }
+      return `平均成本 ${currentDate} 沒有變更，補齊最新備份。`;
+    }
+    return `平均成本 ${currentDate} 沒有變更，最新備份一致。`;
   }
   requireThat(next.schemaVersion >= current.schemaVersion && nextDate >= currentDate &&
     (nextDate !== currentDate || sameFile || next.source.lastModified > current.source.lastModified),
@@ -104,8 +116,10 @@ export function syncCosts(store, service, raw, { dryRun = false, seed = false } 
     requireThat(isDeepStrictEqual(validated(store.read(currentKey), "現版"), current),
       "另一台電腦已更新成本，請重新確認。");
     publish(currentKey, raw);
+    // Only a fully validated write may become the last known good copy.
+    publish(mirrorKey, raw);
   }
-  return `現版 ${nextDate}，符合 ${Object.keys(next.items).length} 個品項，上一版 ${currentDate}。`;
+  return `平均成本 ${nextDate}，符合 ${Object.keys(next.items).length} 個品項，同步最新備份。`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

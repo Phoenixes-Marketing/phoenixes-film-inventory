@@ -1,5 +1,6 @@
 // Shared by the Worker and the Windows uploader. V2 changes only the zero-cost rule.
 export const supportedSchemas = [1, 2];
+export const lastGoodKey = (key: string) => `${key}-last-good`;
 export const previousKey = (key: string) => `${key}-previous`;
 
 type CostData = {

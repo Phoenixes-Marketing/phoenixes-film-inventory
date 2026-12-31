@@ -1,4 +1,4 @@
-import { parseCosts, previousKey, supportedSchemas } from "./cost-data.ts";
+import { lastGoodKey, parseCosts, previousKey, supportedSchemas } from "./cost-data.ts";
 
 const encoder = new TextEncoder();
 const MAX_LOGIN_BODY_BYTES = 4096;
@@ -385,16 +385,13 @@ async function handleInternalData(
     }
   }
 
-  const [current, previous] = await Promise.all([
-    readCosts(env.DATA_KEY),
-    readCosts(previousKey(env.DATA_KEY)),
-  ]);
-  const explicit = new URL(request.url).searchParams.get("version") === "previous";
-  const fallback = !explicit && "error" in current;
-  const selected = explicit || fallback ? previous : current;
+  // A caller cannot select a historical report. Only a failed read triggers recovery.
+  const current = await readCosts(env.DATA_KEY);
+  let selected = current;
+  if ("error" in selected) selected = await readCosts(lastGoodKey(env.DATA_KEY));
+  if ("error" in selected) selected = await readCosts(previousKey(env.DATA_KEY));
   if ("error" in selected) {
-    const message = explicit ? "上一版平均成本暫時無法讀取。" :
-      "error" in current ? current.error : selected.error;
+    const message = "error" in current ? current.error : selected.error;
     return jsonResponse(request, env, { message }, 503);
   }
   const { schemaVersion, source, items } = selected.data;
@@ -402,9 +399,7 @@ async function handleInternalData(
     schemaVersion,
     source: { reportDate: source.reportDate },
     items,
-    version: explicit || fallback ? "previous" : "current",
-    fallback,
-    previousDate: "data" in previous ? previous.data.source.reportDate : null,
+    fallback: "error" in current,
   });
 }
 
@@ -426,6 +421,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       configured: secretsReady(env),
       costSchemas: supportedSchemas,
       previousVersion: true,
+      automaticFallback: true,
     });
   }
   if (url.pathname === "/api/login" && request.method === "POST") {
